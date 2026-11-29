@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../dialogs/job_form_sheet.dart';
+import '../models/derived_stats.dart';
 import '../models/job.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -13,7 +14,6 @@ class JobsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final d = state.derive();
 
     final allCount = d.sortedJobs.length;

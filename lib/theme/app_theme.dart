@@ -70,7 +70,7 @@ class AppTheme {
         onSurface: AppColors.lightInk,
         error: AppColors.lightRed,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.lightSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -142,7 +142,7 @@ class AppTheme {
         onSurface: AppColors.darkInk,
         error: AppColors.darkRed,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.darkSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(

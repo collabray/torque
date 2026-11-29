@@ -28,7 +28,6 @@ class MeterBar extends StatelessWidget {
         fillColor = isDark ? AppColors.darkAmber : AppColors.lightAmber;
         break;
       case MeterStatus.ok:
-      default:
         fillColor = isDark ? AppColors.darkGreen : AppColors.lightGreen;
         break;
     }

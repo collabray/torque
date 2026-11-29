@@ -1,4 +1,3 @@
-import '../constants/app_constants.dart';
 import 'app_settings.dart';
 import 'job.dart';
 import 'machine.dart';

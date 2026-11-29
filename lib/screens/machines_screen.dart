@@ -15,7 +15,6 @@ class MachinesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final d = state.derive();
 
     if (state.machines.isEmpty) {
