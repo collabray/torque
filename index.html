@@ -1,0 +1,1174 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Torque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: a working maintenance desk. Left rail on desktop, bottom tabs on phone.
+   Screens: Home (what needs attention), Jobs, Plan, Machines, Parts, Report. Forms open as sheets. */
+:root{
+  --bg:#EEF0ED; --surface:#FFFFFF; --surface2:#F5F6F3; --ink:#15201C; --muted:#56635B; --line:#D9DDD6; --line2:#C3CAC1;
+  --accent:#C2410C; --accent-ink:#FFFFFF; --accent-soft:#FCE5D8;
+  --red:#B42318; --red-soft:#FDE4E1; --amber:#8A5208; --amber-soft:#FBEBC8; --green:#1B6B3A; --green-soft:#DCF2E3;
+  --blue:#1D4F91; --blue-soft:#DCE8F8; --grey:#46534B; --grey-soft:#E4E8E2; --scrim:rgba(12,18,15,.52);
+  --font-display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1311; --surface:#161D1A; --surface2:#1C2420; --ink:#E7ECE8; --muted:#9AA8A0; --line:#26312C; --line2:#34413B;
+    --accent:#FF8F5E; --accent-ink:#1A0E08; --accent-soft:#3A2218;
+    --red:#FF9088; --red-soft:#3C1B19; --amber:#F2BC55; --amber-soft:#3A2D12; --green:#74D69E; --green-soft:#15301F;
+    --blue:#93BDF4; --blue-soft:#17283F; --grey:#B3C0B8; --grey-soft:#222B27; --scrim:rgba(0,0,0,.62); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1311; --surface:#161D1A; --surface2:#1C2420; --ink:#E7ECE8; --muted:#9AA8A0; --line:#26312C; --line2:#34413B;
+  --accent:#FF8F5E; --accent-ink:#1A0E08; --accent-soft:#3A2218;
+  --red:#FF9088; --red-soft:#3C1B19; --amber:#F2BC55; --amber-soft:#3A2D12; --green:#74D69E; --green-soft:#15301F;
+  --blue:#93BDF4; --blue-soft:#17283F; --grey:#B3C0B8; --grey-soft:#222B27; --scrim:rgba(0,0,0,.62); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--font-mono);font-size:.86em;letter-spacing:.01em}
+.num{font-variant-numeric:tabular-nums lining-nums}
+
+.shell{display:grid;grid-template-columns:1fr;max-width:1180px;margin:0 auto;min-height:100vh}
+.rail{display:none}
+.main{min-width:0;padding-block:18px 96px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.top h1{margin:0;font:700 34px/1 var(--font-display);letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
+.top .sub{color:var(--muted);font-size:13px;margin-top:4px}
+.top .acts{display:flex;gap:8px;align-items:center}
+.banner{background:var(--amber-soft);color:var(--amber);border:1px solid var(--line2);padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:14px}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(6,1fr);padding:4px max(8px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+.tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;color:var(--muted);font-size:11px;font-weight:500;position:relative;min-width:0}
+.tab svg{width:22px;height:22px}
+.tab[aria-current="page"]{color:var(--accent)}
+.tab[aria-current="page"]::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;background:var(--accent)}
+.badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--red);color:#fff;border-radius:9px;font-size:10px;line-height:16px;min-width:16px;padding:0 4px;text-align:center;font-weight:600}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .badge{color:#1A0A09}}
+:root[data-theme="dark"] .badge{color:#1A0A09}
+
+@media (min-width:900px){
+  .shell{grid-template-columns:224px 1fr;gap:32px}
+  .tabs{display:none}
+  .main{padding-block:28px 48px}
+  .rail{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;align-self:start;height:100vh;padding-block:28px}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+  .brand svg{width:34px;height:34px;color:var(--accent)}
+  .brand b{font:700 30px/1 var(--font-display);letter-spacing:.04em;text-transform:uppercase}
+  .brand small{display:block;color:var(--muted);font-size:12px;margin-top:2px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rn{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-radius:8px;padding:10px 12px;font-weight:500;color:var(--ink);text-align:left;position:relative}
+  .rn svg{width:20px;height:20px;color:var(--muted)}
+  .rn:hover{background:var(--grey-soft)}
+  .rn[aria-current="page"]{background:var(--ink);color:var(--bg)}
+  .rn[aria-current="page"] svg{color:var(--bg)}
+  .rn .badge{position:static;margin-left:auto}
+  .rail .spacer{flex:1}
+  .top h1{font-size:42px}
+}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);font-weight:500;font-size:14px;white-space:nowrap}
+.btn:hover{background:var(--grey-soft)}
+.btn svg{width:18px;height:18px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(.94)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:13px}
+.icon-btn{width:40px;padding:0}
+
+.sec{margin:26px 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.sec h2{margin:0;font:600 20px/1.1 var(--font-display);letter-spacing:.06em;text-transform:uppercase}
+.sec span{color:var(--muted);font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+
+.status-line{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;margin:0 0 14px;font-weight:500}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--green)}
+.dot.red{background:var(--red)}.dot.amber{background:var(--amber)}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+
+.list{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px 12px 0;position:relative;min-height:56px}
+.row:last-child{border-bottom:0}
+button.row:hover{background:var(--surface2)}
+.stripe{align-self:stretch;width:4px;flex:none;background:var(--line2);margin-right:2px}
+.p-Urgent{background:var(--red)}.p-High{background:var(--amber)}.p-Regular{background:var(--blue)}.p-Low{background:var(--line2)}
+.row .ic{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:var(--grey-soft);color:var(--grey);margin-left:12px}
+.row .ic svg{width:18px;height:18px}
+.row .ic.red{background:var(--red-soft);color:var(--red)}.row .ic.amber{background:var(--amber-soft);color:var(--amber)}
+.r-main{display:flex;flex-direction:column;min-width:0;flex:1;gap:2px}
+.row > .r-main:first-child{padding-left:12px}
+.r-title{font-weight:500;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.r-sub{color:var(--muted);font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.note{color:var(--muted);font-size:13px;margin:0 0 8px;max-width:68ch}
+.r-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.row .go{flex:none;display:flex;gap:6px;align-items:center}
+.pill{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;line-height:18px;white-space:nowrap}
+.pill.red{background:var(--red-soft);color:var(--red)}.pill.amber{background:var(--amber-soft);color:var(--amber)}
+.pill.green{background:var(--green-soft);color:var(--green)}.pill.blue{background:var(--blue-soft);color:var(--blue)}
+.pill.grey{background:var(--grey-soft);color:var(--grey)}.pill.accent{background:var(--accent-soft);color:var(--accent)}
+.rowwrap{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.rowwrap:last-child{border-bottom:0}
+.rowwrap .row{border-bottom:0;flex:1;min-width:0}
+.rowwrap .btn{margin-right:12px;flex:none}
+
+.empty{border:1px dashed var(--line2);border-radius:12px;padding:28px 18px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--ink);font:600 22px/1.1 var(--font-display);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.empty .quick{justify-content:center;margin-top:14px}
+
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);background:var(--surface);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.kpi{padding:12px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0;min-width:0}
+.kpi b{display:block;font:700 34px/1 var(--font-display);letter-spacing:.01em}
+.kpi b i{font:500 15px var(--font-body);font-style:normal;color:var(--muted);margin-left:3px}
+.kpi span{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
+.kpi.bad b{color:var(--red)}
+@media (min-width:640px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.grid2{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chart h3{margin:0 0 8px;font-size:14px;font-weight:600}
+svg.chart-svg{width:100%;height:auto;display:block}
+.chart-svg .lab{fill:var(--ink);font:14px var(--font-body)}
+.chart-svg .val{fill:var(--muted);font:13px var(--font-mono)}
+.chart-svg .bar{fill:var(--accent)}
+.chart-svg .bar2{fill:var(--ink)}
+.chart-svg .axis{stroke:var(--line2);stroke-width:1}
+.chart-svg .grid{stroke:var(--line);stroke-width:1}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line2);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{position:relative;margin-bottom:10px}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+.search input{padding-left:38px}
+
+input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--ink)}
+textarea{resize:vertical;min-height:72px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.f small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.err{color:var(--red);font-size:12.5px;min-height:0}
+.err:not(:empty){margin-top:3px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.chk{display:flex;align-items:center;gap:10px;margin:4px 0 12px;font-weight:500}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+details.more{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
+details.more summary{cursor:pointer;font-weight:600;margin-bottom:10px}
+
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);color:var(--ink);width:100%;max-width:580px;max-height:92vh;max-height:92dvh;overflow:auto;border-radius:16px 16px 0 0;
+  padding:16px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:16px;padding-bottom:18px}}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sheet-h h2{margin:0;font:700 26px/1 var(--font-display);text-transform:uppercase;letter-spacing:.03em}
+.sheet-f{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.sheet-f .grow{flex:1}
+.docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.docb{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);padding:9px 10px;font-size:13px;font-weight:500;text-align:left}
+.docb svg{width:18px;height:18px;flex:none}
+.docb[aria-pressed="true"]{background:var(--green-soft);color:var(--green);border-color:var(--green)}
+.meter{height:6px;border-radius:3px;background:var(--grey-soft);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green)}
+.meter.warn i{background:var(--amber)}.meter.bad i{background:var(--red)}
+
+.mgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:640px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1000px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mcard{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.mcard:hover{border-color:var(--line2);background:var(--surface2)}
+.mcard h3{margin:0;font:600 22px/1.1 var(--font-display);letter-spacing:.02em}
+.mcard .mt{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:6px}
+.mcard dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 10px}
+.mcard dt{font-size:11.5px;color:var(--muted)}.mcard dd{margin:0;font:600 20px/1.2 var(--font-display)}
+.mcard .foot{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);margin-top:8px}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tbl table{border-collapse:collapse;width:100%;min-width:560px;font-size:13.5px}
+.tbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.r,.tbl th.r{text-align:right}
+.report{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px max(16px,3vw)}
+.report h3{font:600 20px/1.1 var(--font-display);letter-spacing:.05em;text-transform:uppercase;margin:22px 0 8px}
+.report p{margin:0 0 10px;max-width:68ch}
+.report .meta{color:var(--muted);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:8px 12px;font-size:13px;font-weight:500;border-right:1px solid var(--line2)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.qty{display:inline-flex;align-items:center;gap:6px}
+.qty .btn{min-height:34px;width:34px;padding:0}
+.qty b{min-width:26px;text-align:center;font:700 20px var(--font-display)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:90;max-width:90vw}
+@media (min-width:900px){.toast{bottom:28px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.loading{color:var(--muted);padding:40px 0;text-align:center}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}to{transform:none;opacity:1}}}
+.top .back{margin-bottom:6px}
+.kv{display:grid;grid-template-columns:minmax(110px,38%) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.kv>div{padding:10px 14px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.kv>.k{color:var(--muted);font-size:13px}
+.kv>div:nth-last-child(-n+2){border-bottom:0}
+.pu{display:grid;grid-template-columns:minmax(0,1fr) 84px 40px;gap:8px;margin-bottom:8px;align-items:center}
+.pu .btn{min-height:42px}
+.meter.big{height:10px;border-radius:5px}
+.verdict{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;margin-top:10px;font-weight:500}
+.verdict.red{background:var(--red-soft);color:var(--red)}.verdict.amber{background:var(--amber-soft);color:var(--amber)}.verdict.green{background:var(--green-soft);color:var(--green)}
+.verdict svg{width:20px;height:20px;flex:none;margin-top:1px}
+.hist{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px 12px 0;min-height:56px}
+.hist:last-child{border-bottom:0}.hist:hover{background:var(--surface2)}
+.hist .stripe{margin-right:2px}
+.hist .money{font:600 13px var(--font-mono);color:var(--muted);white-space:nowrap}
+.stack{display:flex;flex-direction:column;gap:6px}
+.pattern{border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:0 10px 10px 0;background:var(--surface);padding:12px 14px;margin-bottom:10px}
+.pattern b{display:block;margin-bottom:2px}
+.pattern p{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.inline-sel{max-width:260px}
+.tabsrow{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:14px;scrollbar-width:none}
+.tabsrow button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font-weight:600;color:var(--muted);font-size:14px;margin-bottom:-1px}
+.tabsrow button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.sub2{margin:16px 0 8px;font:600 14px var(--font-body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+</style>
+
+<div class="shell">
+  <aside class="rail" id="rail" aria-label="Main"></aside>
+  <main class="main">
+    <div class="top" id="top"></div>
+    <div id="banner"></div>
+    <div id="view"><div class="loading">Loading your data…</div></div>
+  </main>
+</div>
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
+<div id="sheet-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- constants ---------- */
+var PRIORITIES=['Urgent','High','Regular','Low'];
+var TARGET={Urgent:1,High:3,Regular:7,Low:14};
+var STATUSES=['Pending','Scheduled','In process','On hold','Completed'];
+var TYPES=['Repair','Replacement','Service','Preventive','Inspection','Calibration','New install','Clean and lubricate'];
+var BREAKDOWN={Repair:1,Replacement:1};
+var PLANNED={Preventive:1,Service:1,Inspection:1,Calibration:1,'Clean and lubricate':1};
+var FREQ={'Daily':1,'Weekly':7,'Monthly':30,'Quarterly':90,'Six-monthly':182,'Yearly':365};
+var CRIT=['A','B','C'];
+var CRITMEAN={A:'Production stops if it fails',B:'Production slows or needs a workaround',C:'Little effect on production'};
+var MSTATUS=['Running','Under repair','Standby','Retired'];
+var MCATS=['Printing','Binding and finishing','Cutting','Folding','Compressed air','Electrical','Packaging','Conveying','Utilities','Other'];
+var DOCS=[['manual','Manual'],['elec','Electrical diagram'],['parts','Parts list'],['lube','Lubrication chart']];
+var SYMPTOMS=['Noise','Leak','Vibration','Overheating',"Won't start",'Stops during run','Poor output quality','Low pressure or power','Jam or misfeed','Other'];
+var CAUSES=['Wear and age','Lack of lubrication','Misalignment','Operator error','Debris or contamination','Electrical fault','Sensor or control fault','Overload','Poor installation','Spare part quality','Poor maintenance','Unknown','Other'];
+var REMEDIES=['Replaced part','Repaired','Adjusted','Cleaned','Lubricated','Reset or reprogrammed','Calibrated','Temporary fix','No fault found'];
+var ADVICE={
+ 'Wear and age':'Replace the part on a schedule before it fails: add a PM task to inspect or change it.',
+ 'Lack of lubrication':'Add or tighten a lubrication task and check every lubrication point.',
+ 'Misalignment':'Re-align, check the mounting, and add an alignment check to the PM plan.',
+ 'Operator error':'Retrain operators and add a start-up checklist. PM will not fix this.',
+ 'Debris or contamination':'Add cleaning to the PM plan and check seals and filters.',
+ 'Electrical fault':'Inspect wiring, terminals and the panel, and add an electrical inspection to the PM plan.',
+ 'Sensor or control fault':'Check sensors and settings, and keep a spare for the weak point.',
+ 'Overload':'Check the load against rated capacity and adjust the process.',
+ 'Poor installation':'Re-check installation and mounting against the manual.',
+ 'Spare part quality':'Review the supplier or the part specification.',
+ 'Poor maintenance':'Fix the PM tasks that were missed or done badly.'
+};
+var DEFAULTS={company:'My plant',currency:'KES',hoursPerDay:8,daysPerWeek:6,periodDays:30,lossPerHour:0,techs:[]};
+var NAV=[['home','Home','home'],['jobs','Jobs','tool'],['plan','Plan','calendar'],['machines','Machines','cpu'],['parts','Parts','box'],['report','Reports','file']];
+var ICONS={
+ home:'<path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+ tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+ calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ cpu:'<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
+ box:'<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>',
+ file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M18 6L6 18M6 6l12 12"/>', check:'<path d="M20 6L9 17l-5-5"/>',
+ alert:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
+ sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+ search:'<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>',
+ copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+ down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+ back:'<path d="M15 18l-6-6 6-6"/>', edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ nut:'<path d="M12 2l8.66 5v10L12 22l-8.66-5V7z"/><circle cx="12" cy="12" r="3.2"/>'
+};
+function ic(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>';}
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n,l){return String(n).padStart(l||2,'0');}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function parse(s){var p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function todayD(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function diffDays(a,b){return Math.round((a-b)/864e5);}
+function fmtDate(s){return s?parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';}
+function n1(x){return (Math.round(x*10)/10).toLocaleString('en-US');}
+function n0(x){return Math.round(x).toLocaleString('en-US');}
+function num(x){var v=parseFloat(x);return isNaN(v)?0:v;}
+function wo(n){return 'WO-'+pad(n||0,4);}
+function gid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function plural(n,w){return n+' '+w+(n===1?'':'s');}
+function $(s,el){return (el||document).querySelector(s);}
+function pill(t,k){return '<span class="pill '+k+'">'+esc(t)+'</span>';}
+function mny(x){return S().currency+' '+n0(x);}
+function pct(x){return n0(x*100)+'%';}
+var PRIOK={Urgent:'red',High:'amber',Regular:'blue',Low:'grey'};
+var STATK={Pending:'grey',Scheduled:'blue','In process':'amber','On hold':'grey',Completed:'green'};
+function critK(c){return c==='A'?'red':c==='B'?'amber':'grey';}
+function msK(s){return s==='Under repair'?'red':s==='Running'?'green':'grey';}
+
+/* ---------- state ---------- */
+var DB={machines:[],jobs:[],pm:[],parts:[],settings:[]};
+var loaded={};var COLS=['machines','jobs','pm','parts','settings'];
+var dbc=null,dlc=null,readOnly=false,mode='loading',loadFailed=false;
+var route='home',jobFilter='all',jobQuery='',reportDays=null,mTab='overview',hFilter='all',planMachine='',machQuery='',machFilter='all';
+var LS='torque-data-v1';var local={machines:{},jobs:{},pm:{},parts:{},settings:{}};
+function lsLoad(){try{var s=localStorage.getItem(LS);if(s){var o=JSON.parse(s);COLS.forEach(function(c){local[c]=o[c]||{};});}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(local));}catch(e){}}
+function fromLocal(){COLS.forEach(function(c){DB[c]=Object.keys(local[c]).map(function(id){var o=Object.assign({},local[c][id]);o.id=id;return o;});loaded[c]=true;});}
+function put(col,id,data){
+  if(readOnly)return Promise.reject({code:'read_only'});
+  if(dbc)return dbc.collection(col).doc(id).set(data);
+  local[col][id]=data;lsSave();fromLocal();render();return Promise.resolve();
+}
+function del(col,id){
+  if(readOnly)return Promise.reject({code:'read_only'});
+  if(dbc)return dbc.collection(col).doc(id).delete();
+  delete local[col][id];lsSave();fromLocal();render();return Promise.resolve();
+}
+function clean(o){var r={};Object.keys(o).forEach(function(k){if(k!=='id')r[k]=o[k];});return r;}
+function S(){var m=DB.settings.filter(function(x){return x.id==='main';})[0];return Object.assign({},DEFAULTS,m?clean(m):{});}
+function failMsg(e){return (e&&(e.code==='read_only'||e.code==='invalid_argument'))?'View only: you cannot change this data.':'Could not save. Check your connection and try again.';}
+function save(promise,okMsg,after){promise.then(function(){if(okMsg)toast(okMsg);if(after)after();}).catch(function(e){toast(failMsg(e));});}
+function byId(col,id){return DB[col].filter(function(x){return x.id===id;})[0];}
+
+/* ---------- derived numbers ---------- */
+function jobDue(j){return addDays(parse(j.date),TARGET[j.priority]||7);}
+function jobFlag(j){
+  if(!j.date)return 'open';
+  var due=iso(jobDue(j));
+  if(j.status==='Completed')return (j.done&&j.done>due)?'late':'ontime';
+  return due<iso(todayD())?'overdue':'open';
+}
+function pmInfo(p){
+  var iv=FREQ[p.freq]||0;var t=todayD();
+  if(!p.last||!iv)return {st:'none',next:null,left:null,text:'Set a last done date'};
+  var next=addDays(parse(p.last),iv);var left=diffDays(next,t);
+  var st=left<0?'overdue':(left<=7?'soon':'ok');
+  var text=left<0?plural(-left,'day')+' overdue':(left===0?'Due today':(left<=7?'Due in '+plural(left,'day'):'Due '+fmtDate(iso(next))));
+  return {st:st,next:next,left:left,text:text};
+}
+function partInfo(k){
+  if(k.qty==null||k.qty==='')return 'unknown';
+  return num(k.qty)<=num(k.min)?'reorder':'ok';
+}
+function jobCost(j){return num(j.partsCost)+num(j.labourCost);}
+function derive(days){
+  var s=S();days=days||s.periodDays;var t=todayD();var startIso=iso(addDays(t,-days));
+  var d90=iso(addDays(t,-90)),d180=iso(addDays(t,-180));
+  var sched=s.hoursPerDay*days*s.daysPerWeek/7;
+  var mById={};DB.machines.forEach(function(m){mById[m.id]=m;});
+  var stats={};DB.machines.forEach(function(m){stats[m.id]={jobs:0,br:0,down:0,bdown:0,open:0,pmOver:0,cost:0,causes:{},cats:{},lifeCost:0,lifeDown:0,lifeBr:0,br90:0,brPrev:0};});
+  var jobs=DB.jobs.slice().sort(function(a,b){return (b.no||0)-(a.no||0);});
+  var cost=0,partsCost=0,labCost=0,repeat=0,jobsIn=0,planned=0,noCat=0,byCat={},byTech={};
+  var pat={};
+  jobs.forEach(function(j){
+    var st=stats[j.machine];if(j.status!=='Completed'&&st)st.open++;
+    if(st){st.lifeCost+=jobCost(j);st.lifeDown+=num(j.downtime);
+      if(BREAKDOWN[j.type]){st.lifeBr++;if(j.date>=d90)st.br90++;else if(j.date>=d180)st.brPrev++;}}
+    if(j.date>=startIso){
+      jobsIn++;cost+=jobCost(j);partsCost+=num(j.partsCost);labCost+=num(j.labourCost);
+      if(j.repeat)repeat++;if(PLANNED[j.type])planned++;
+      if(st){st.jobs++;st.down+=num(j.downtime);st.cost+=jobCost(j);
+        if(BREAKDOWN[j.type]){st.br++;st.bdown+=num(j.downtime);var c=(j.cause||'').trim();if(c&&c!=='-')st.causes[c]=(st.causes[c]||0)+1;}}
+      if(BREAKDOWN[j.type]){var ct=j.cat||'';if(!ct||ct==='Unknown')noCat++;var key=ct||'Not recorded';byCat[key]=byCat[key]||{n:0,h:0};byCat[key].n++;byCat[key].h+=num(j.downtime);}
+      if(j.tech){var tt=byTech[j.tech]=byTech[j.tech]||{n:0,done:0,h:0,late:0};tt.n++;if(j.status==='Completed'){tt.done++;if(jobFlag(j)==='late')tt.late++;}tt.h+=num(j.downtime);}
+    }
+    if(BREAKDOWN[j.type]&&j.date>=d180&&j.cat&&j.cat!=='Unknown'&&j.cat!=='Other'&&st){
+      var k=j.machine+'|'+j.cat;var p=pat[k]=pat[k]||{machine:j.machine,cat:j.cat,n:0,h:0,cost:0,jobs:[]};p.n++;p.h+=num(j.downtime);p.cost+=jobCost(j);p.jobs.push(j);
+    }
+  });
+  var patterns=Object.keys(pat).map(function(k){return pat[k];}).filter(function(p){return p.n>=2;}).sort(function(a,b){return b.h-a.h;});
+  var pms=DB.pm.map(function(p){var i=pmInfo(p);if(i.st==='overdue'&&stats[p.machine])stats[p.machine].pmOver++;return Object.assign({},p,{info:i});});
+  var M=DB.machines.length,tDown=0,tBr=0,tBd=0;
+  DB.machines.forEach(function(m){var st=stats[m.id];tDown+=st.down;tBr+=st.br;tBd+=st.bdown;
+    st.mttr=st.br?st.bdown/st.br:0;st.mtbf=st.br?(sched-st.down)/st.br:null;st.avail=sched?(sched-st.down)/sched:null;
+    var rc=num(m.replaceCost)||num(m.purchaseCost);st.replaceCost=rc;
+    st.loss=st.lifeDown*num(s.lossPerHour);st.tco=st.lifeCost+st.loss;
+    st.ratio=rc?st.tco/rc:null;
+    st.verdict=st.ratio==null?'unknown':(st.ratio>=.5?'review':(st.ratio>=.3?'watch':'ok'));
+    st.rising=st.br90>=2&&st.br90>st.brPrev;
+    var age=null;if(m.purchaseDate)age=diffDays(t,parse(m.purchaseDate))/365.25;else if(m.year)age=t.getFullYear()-num(m.year);
+    st.age=age;st.lifeUsed=(age!=null&&num(m.lifeYears))?age/num(m.lifeYears):null;
+  });
+  var avail=(M&&sched)?(M*sched-tDown)/(M*sched):null;
+  var mtbf=tBr?(M*sched-tDown)/tBr:null;
+  var overJobs=jobs.filter(function(j){return jobFlag(j)==='overdue';});
+  var openJobs=jobs.filter(function(j){return j.status!=='Completed';});
+  var urgentOpen=openJobs.filter(function(j){return j.priority==='Urgent';});
+  var reorder=DB.parts.filter(function(k){return partInfo(k)==='reorder';});
+  var pmOver=pms.filter(function(p){return p.info.st==='overdue';});
+  var pmSoon=pms.filter(function(p){return p.info.st==='soon';});
+  var pmTotal=pms.filter(function(p){return p.info.st!=='none';}).length;
+  var oldest=openJobs.reduce(function(m,j){return Math.max(m,j.date?diffDays(t,parse(j.date)):0);},0);
+  return {s:s,days:days,startIso:startIso,sched:sched,mById:mById,stats:stats,jobs:jobs,pms:pms,M:M,tDown:tDown,tBr:tBr,
+    avail:avail,mttr:tBr?tBd/tBr:null,mtbf:mtbf,overJobs:overJobs,openJobs:openJobs,urgentOpen:urgentOpen,reorder:reorder,
+    pmOver:pmOver,pmSoon:pmSoon,pmCompliance:pmTotal?(pmTotal-pmOver.length)/pmTotal:null,
+    cost:cost,partsCost:partsCost,labCost:labCost,repeat:repeat,jobsIn:jobsIn,planned:planned,noCat:noCat,byCat:byCat,byTech:byTech,
+    patterns:patterns,oldest:oldest,loss:tDown*num(s.lossPerHour)};
+}
+function jobScore(j,d){
+  var open=j.status!=='Completed';var m=d.mById[j.machine];
+  var base=open?0:1000000;
+  var f=jobFlag(j);
+  return base+(f==='overdue'?0:100)+PRIORITIES.indexOf(j.priority)*10+(m?CRIT.indexOf(m.crit):2)*3;
+}
+function attention(d){
+  var a=[];
+  d.openJobs.forEach(function(j){var f=jobFlag(j);var m=d.mById[j.machine];var cA=m&&m.crit==='A'?1:0;
+    if(f==='overdue'||j.priority==='Urgent')a.push({sev:(f==='overdue'?3:2)+cA*.5,kind:'job',o:j});});
+  d.pmOver.forEach(function(p){var m=d.mById[p.machine];a.push({sev:3+(m&&m.crit==='A'?.5:0),kind:'pm',o:p});});
+  d.pms.filter(function(p){return p.info.st==='soon'&&p.info.left<=3;}).forEach(function(p){a.push({sev:1.5,kind:'pm',o:p});});
+  d.reorder.forEach(function(k){a.push({sev:k.critical?2:1,kind:'part',o:k});});
+  a.sort(function(x,y){return y.sev-x.sev;});return a;
+}
+function reminders(m,d){
+  var r=[];
+  d.pms.filter(function(p){return p.machine===m.id&&(p.info.st==='overdue'||p.info.st==='soon');}).forEach(function(p){r.push({sev:p.info.st==='overdue'?3:2,kind:'pm',o:p});});
+  d.openJobs.filter(function(j){return j.machine===m.id;}).forEach(function(j){r.push({sev:jobFlag(j)==='overdue'?3:1,kind:'job',o:j});});
+  DB.parts.filter(function(k){return k.machine===m.id&&partInfo(k)==='reorder';}).forEach(function(k){r.push({sev:k.critical?2:1,kind:'part',o:k});});
+  if(m.warrantyEnd){var wd=diffDays(parse(m.warrantyEnd),todayD());if(wd>=0&&wd<=60)r.push({sev:1,kind:'text',text:'Warranty ends in '+plural(wd,'day')+'. Report any fault before then.'});}
+  var st=d.stats[m.id];
+  if(st.verdict==='review')r.push({sev:2,kind:'text',text:'Total maintenance cost is '+pct(st.ratio)+' of the replacement cost. Review repair or replace.'});
+  if(st.rising)r.push({sev:2,kind:'text',text:'Breakdowns are rising: '+st.br90+' in the last 90 days against '+st.brPrev+' in the 90 days before.'});
+  r.sort(function(a,b){return b.sev-a.sev;});return r;
+}
+
+/* ---------- charts ---------- */
+function hbar(items,fmt,label){
+  var W=480,rowH=30,top=4,H=top+items.length*rowH+4,max=Math.max.apply(null,items.map(function(i){return i.v;}).concat([1]));
+  var x0=150,x1=W-54,g='';
+  items.forEach(function(it,i){var y=top+i*rowH,w=Math.max(2,(x1-x0)*it.v/max);
+    g+='<text class="lab" x="0" y="'+(y+18)+'">'+esc(it.l.length>17?it.l.slice(0,16)+'…':it.l)+'</text>'+
+       '<rect class="bar" x="'+x0+'" y="'+(y+5)+'" width="'+w.toFixed(1)+'" height="18" rx="2"/>'+
+       '<text class="val" x="'+(x0+w+6).toFixed(1)+'" y="'+(y+19)+'">'+fmt(it.v)+'</text>';});
+  return '<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">'+g+'</svg>';
+}
+function vbar(items,label){
+  var W=480,H=190,l=8,b=26,t=22,max=Math.max.apply(null,items.map(function(i){return i.v;}).concat([1]));
+  var bw=(W-l*2)/items.length,g='<line class="axis" x1="'+l+'" x2="'+(W-l)+'" y1="'+(H-b)+'" y2="'+(H-b)+'"/>';
+  items.forEach(function(it,i){var h=(H-b-t)*it.v/max,x=l+i*bw+bw*.2,w=bw*.6;
+    g+='<rect class="bar2" x="'+x.toFixed(1)+'" y="'+(H-b-h).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(h,it.v?2:0).toFixed(1)+'" rx="2"/>'+
+       '<text class="val" text-anchor="middle" x="'+(x+w/2).toFixed(1)+'" y="'+(H-b-h-6).toFixed(1)+'">'+it.v+'</text>'+
+       '<text class="lab" text-anchor="middle" x="'+(x+w/2).toFixed(1)+'" y="'+(H-8)+'">'+esc(it.l)+'</text>';});
+  return '<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">'+g+'</svg>';
+}
+
+/* ---------- list rows ---------- */
+function jobRow(j,d){
+  var m=d.mById[j.machine],f=jobFlag(j);
+  return '<button class="row" data-act="open-job" data-id="'+esc(j.id)+'"><span class="stripe p-'+esc(j.priority)+'"></span>'+
+   '<span class="r-main"><span class="r-title">'+esc(j.desc||'(no description)')+'</span>'+
+   '<span class="r-sub"><span class="mono">'+wo(j.no)+'</span> · '+esc(m?m.name:'Unknown machine')+(m&&m.crit==='A'?' · Class A':'')+' · '+fmtDate(j.date)+(j.tech?' · '+esc(j.tech):'')+'</span></span>'+
+   '<span class="r-side">'+pill(j.status,STATK[j.status]||'grey')+(f==='overdue'?pill('Overdue','red'):f==='late'?pill('Completed late','amber'):'')+'</span></button>';
+}
+function histRow(j){
+  var br=BREAKDOWN[j.type];
+  var sub=[j.type,fmtDate(j.date)];if(j.tech)sub.push(j.tech);if(j.cat)sub.push(j.cat);
+  return '<button class="hist" data-act="open-job" data-id="'+esc(j.id)+'"><span class="stripe" style="background:var(--'+(br?'red':'green')+')"></span>'+
+   '<span class="r-main"><span class="r-title">'+esc(j.desc||'(no description)')+'</span><span class="r-sub">'+esc(sub.join(' · '))+(j.cause&&j.cause!=='-'?' · Cause: '+esc(j.cause):'')+'</span></span>'+
+   '<span class="r-side"><span class="money num">'+n1(num(j.downtime))+' h</span><span class="money num">'+n0(jobCost(j))+'</span></span></button>';
+}
+function pmRow(p,d,showMachine){
+  var m=d.mById[p.machine];var k={overdue:'red',soon:'amber',ok:'green',none:'grey'}[p.info.st];
+  return '<div class="rowwrap"><button class="row" data-act="open-pm" data-id="'+esc(p.id)+'"><span class="stripe" style="background:var(--'+(k==='grey'?'line2':k)+')"></span><span class="r-main"><span class="r-title">'+esc(p.task)+'</span><span class="r-sub">'+(showMachine?esc(m?m.name:'Unknown machine')+' · ':'')+esc(p.freq||'')+(p.last?' · last done '+fmtDate(p.last):'')+(p.tech?' · '+esc(p.tech):'')+'</span></span><span class="r-side">'+pill(p.info.text,k)+'</span></button>'+
+    '<button class="btn sm" data-act="pm-done" data-id="'+esc(p.id)+'">'+ic('check')+'Done</button></div>';
+}
+function partRow(k,d){
+  var m=d.mById[k.machine],inf=partInfo(k);
+  return '<div class="rowwrap"><button class="row" data-act="open-part" data-id="'+esc(k.id)+'"><span class="stripe" style="background:var(--'+(inf==='reorder'?'amber':'green')+')"></span><span class="r-main"><span class="r-title">'+esc(k.name)+(k.critical?' '+pill('Critical','red'):'')+'</span><span class="r-sub">'+esc(m?m.name:'Any machine')+' · minimum '+num(k.min)+(k.lead?' · lead time '+plural(num(k.lead),'day'):'')+(k.supplier?' · '+esc(k.supplier):'')+(k.cost?' · '+n0(k.cost)+' each':'')+'</span></span><span class="r-side">'+(inf==='reorder'?pill('Reorder','amber'):pill('OK','green'))+'</span></button>'+
+    '<span class="qty"><button class="btn" data-act="qty" data-d="-1" data-id="'+esc(k.id)+'" aria-label="Remove one '+esc(k.name)+'">−</button><b class="num">'+num(k.qty)+'</b><button class="btn" data-act="qty" data-d="1" data-id="'+esc(k.id)+'" aria-label="Add one '+esc(k.name)+'">+</button></span><span style="width:12px"></span></div>';
+}
+function attRow(a,d){
+  var o=a.o;
+  if(a.kind==='text')return '<div class="row"><span class="ic amber">'+ic('alert')+'</span><span class="r-main"><span class="r-title">'+esc(a.text)+'</span></span></div>';
+  if(a.kind==='job'){var f=jobFlag(o),m=d.mById[o.machine];
+    return '<button class="row" data-act="open-job" data-id="'+esc(o.id)+'"><span class="ic '+(f==='overdue'?'red':'amber')+'">'+ic('tool')+'</span><span class="r-main"><span class="r-title">'+esc(o.desc)+'</span><span class="r-sub">'+(f==='overdue'?'Job overdue':'Urgent job')+' · '+esc(m?m.name:'')+(m&&m.crit==='A'?' · Class A':'')+' · '+wo(o.no)+'</span></span><span class="r-side">'+pill(o.status,STATK[o.status]||'grey')+'</span></button>';}
+  if(a.kind==='pm'){var m2=d.mById[o.machine];var od=o.info.st==='overdue';
+    return '<button class="row" data-act="open-pm" data-id="'+esc(o.id)+'"><span class="ic '+(od?'red':'amber')+'">'+ic('calendar')+'</span><span class="r-main"><span class="r-title">'+esc(o.task)+'</span><span class="r-sub">PM task · '+esc(m2?m2.name:'')+'</span></span><span class="r-side">'+pill(o.info.text,od?'red':'amber')+'</span></button>';}
+  return '<button class="row" data-act="open-part" data-id="'+esc(o.id)+'"><span class="ic '+(o.critical?'amber':'')+'">'+ic('box')+'</span><span class="r-main"><span class="r-title">'+esc(o.name)+'</span><span class="r-sub">Reorder · '+num(o.qty)+' in stock, minimum '+num(o.min)+(o.critical?' · critical part':'')+'</span></span><span class="r-side">'+pill('Reorder','amber')+'</span></button>';
+}
+function emptyAll(){
+  return '<div class="empty"><b>Start with your machines</b>Register the machines in your plant first. Then record jobs, set up the preventive maintenance plan, and this page fills in with what needs attention.'+
+   '<div class="quick"><button class="btn primary" data-act="new-machine">'+ic('plus')+'Register first machine</button><button class="btn" data-act="load-sample">Load sample data</button></div></div>';
+}
+
+/* ---------- main views ---------- */
+function vHome(){
+  var d=derive();if(!DB.machines.length&&!DB.jobs.length)return emptyAll();
+  var att=attention(d);
+  var line=att.length?'':'<span><span class="dot"></span>Nothing urgent. The plant is on track.</span>';
+  if(att.length){
+    if(d.overJobs.length)line+='<span><span class="dot red"></span>'+plural(d.overJobs.length,'job')+' overdue</span>';
+    if(d.pmOver.length)line+='<span><span class="dot red"></span>'+plural(d.pmOver.length,'PM task')+' overdue</span>';
+    if(d.urgentOpen.length)line+='<span><span class="dot amber"></span>'+d.urgentOpen.length+' urgent open</span>';
+    if(d.reorder.length)line+='<span><span class="dot amber"></span>'+plural(d.reorder.length,'part')+' to reorder</span>';
+  }
+  var k=function(v,u,l,bad){return '<div class="kpi'+(bad?' bad':'')+'"><b class="num">'+v+(u?'<i>'+u+'</i>':'')+'</b><span>'+l+'</span></div>';};
+  var down=DB.machines.map(function(m){return {l:m.name,v:d.stats[m.id].down};}).filter(function(x){return x.v>0;}).sort(function(a,b){return b.v-a.v;}).slice(0,6);
+  var months=[];var t=todayD();
+  for(var i=5;i>=0;i--){var ms=new Date(t.getFullYear(),t.getMonth()-i,1),me=new Date(t.getFullYear(),t.getMonth()-i+1,1);
+    var c=DB.jobs.filter(function(j){return j.date>=iso(ms)&&j.date<iso(me);}).length;
+    months.push({l:ms.toLocaleDateString('en-GB',{month:'short'}),v:c});}
+  var h='<div class="status-line">'+line+'</div>'+
+   '<div class="quick"><button class="btn primary" data-act="new-job">'+ic('plus')+'New job</button><button class="btn" data-act="log-breakdown">'+ic('alert')+'Log breakdown</button><button class="btn" data-act="nav" data-to="plan">'+ic('check')+'Mark PM done</button></div>';
+  h+='<div class="sec"><h2>Needs attention</h2><span>'+att.length+' item'+(att.length===1?'':'s')+', most urgent first</span></div>';
+  h+=att.length?'<div class="list">'+att.slice(0,8).map(function(a){return attRow(a,d);}).join('')+'</div>':'<div class="empty"><b>All clear</b>No overdue or urgent work, no PM tasks due soon, and no parts at minimum stock.</div>';
+  h+='<div class="sec"><h2>Last '+d.days+' days</h2><span>Scheduled '+n0(d.sched)+' hours per machine</span></div>'+
+   '<div class="kpis">'+k(d.openJobs.length,'','Open jobs')+k(d.overJobs.length,'','Overdue jobs',d.overJobs.length>0)+k(n1(d.tDown),'h','Downtime')+
+   k(d.avail==null?'–':n1(d.avail*100),d.avail==null?'':'%','Plant availability')+k(d.mttr==null?'–':n1(d.mttr),d.mttr==null?'':'h','Average repair time (MTTR)')+
+   k(d.mtbf==null?'None':n0(d.mtbf),d.mtbf==null?'':'h','Time between failures (MTBF)')+'</div>';
+  h+='<div class="sec"><h2>Where the time goes</h2></div><div class="grid2"><div class="panel chart"><h3>Downtime by machine, hours</h3>'+
+   (down.length?hbar(down,function(v){return n1(v)+' h';},'Downtime hours by machine'):'<p class="note">No downtime recorded in this period.</p>')+'</div>'+
+   '<div class="panel chart"><h3>Jobs raised per month</h3>'+vbar(months,'Jobs raised in each of the last six months')+'</div></div>';
+  return h;
+}
+function vJobs(){
+  var d=derive();
+  var counts={all:d.jobs.length,open:d.openJobs.length,overdue:d.overJobs.length,done:d.jobs.length-d.openJobs.length};
+  var chips=[['all','All'],['open','Open'],['overdue','Overdue'],['done','Completed']].map(function(c){
+    return '<button class="chip" data-act="filter" data-v="'+c[0]+'" aria-pressed="'+(jobFilter===c[0])+'">'+c[1]+' · '+counts[c[0]]+'</button>';}).join('');
+  return '<div class="chips" role="group" aria-label="Filter jobs">'+chips+'</div>'+
+   '<div class="search">'+ic('search')+'<label class="sr" for="job-q">Search jobs</label><input id="job-q" type="search" placeholder="Search by problem, machine, cause or person" value="'+esc(jobQuery)+'" autocomplete="off"></div>'+
+   '<div id="job-list">'+jobListHTML(d)+'</div>';
+}
+function jobListHTML(d){
+  d=d||derive();var q=jobQuery.trim().toLowerCase();
+  var list=d.jobs.filter(function(j){
+    if(jobFilter==='open'&&j.status==='Completed')return false;
+    if(jobFilter==='done'&&j.status!=='Completed')return false;
+    if(jobFilter==='overdue'&&jobFlag(j)!=='overdue')return false;
+    if(!q)return true;var m=d.mById[j.machine];
+    return [j.desc,j.cause,j.cat,j.tech,j.type,wo(j.no),m?m.name:''].join(' ').toLowerCase().indexOf(q)>-1;});
+  list.sort(function(a,b){var x=jobScore(a,d),y=jobScore(b,d);return x-y||(b.no-a.no);});
+  if(!DB.jobs.length)return '<div class="empty"><b>No jobs yet</b>Raise a job for every repair, service or inspection. Record the cause, who did it and the downtime when it is done.<div class="quick"><button class="btn primary" data-act="new-job">'+ic('plus')+'New job</button></div></div>';
+  if(!list.length)return '<div class="empty"><b>No matching jobs</b>Try another filter or search.</div>';
+  return '<div class="list">'+list.map(function(j){return jobRow(j,d);}).join('')+'</div>';
+}
+function vPlan(){
+  var d=derive();
+  if(!DB.pm.length)return '<div class="empty"><b>No preventive maintenance plan</b>Add the routine checks for each machine: what to do, how often, and when it was last done. Torque tells you when each one is due, and shows it on the machine too.<div class="quick"><button class="btn primary" data-act="new-pm">'+ic('plus')+'Add task</button></div></div>';
+  var opts=[['','All machines']].concat(DB.machines.map(function(m){return [m.id,m.code+'  '+m.name];}));
+  var h='<div class="f" style="max-width:320px"><label for="plan-m">Show tasks for</label>'+sel('plan-m',opts,planMachine)+'</div>';
+  var groups=[['Overdue','overdue','red'],['Due this week','soon','amber'],['On track','ok','green'],['Needs a last done date','none','grey']];
+  groups.forEach(function(g){
+    var items=d.pms.filter(function(p){return p.info.st===g[1]&&(!planMachine||p.machine===planMachine);}).sort(function(a,b){return (a.info.left==null?9999:a.info.left)-(b.info.left==null?9999:b.info.left);});
+    if(!items.length)return;
+    h+='<div class="sec"><h2>'+g[0]+'</h2><span>'+items.length+'</span></div><div class="list">'+items.map(function(p){return pmRow(p,d,true);}).join('')+'</div>';
+  });
+  return h;
+}
+function machineMatches(m,d){
+  var st=d.stats[m.id];
+  if(machFilter==='A'&&m.crit!=='A')return false;
+  if(machFilter==='repair'&&m.status!=='Under repair')return false;
+  if(machFilter==='attn'&&!(reminders(m,d).some(function(r){return r.sev>=2;})))return false;
+  var q=machQuery.trim().toLowerCase();
+  if(!q)return true;
+  return [m.name,m.code,m.make,m.model,m.serial,m.location,m.category].join(' ').toLowerCase().indexOf(q)>-1;
+}
+function machCards(d){
+  var list=DB.machines.slice().sort(function(a,b){return String(a.code).localeCompare(String(b.code));}).filter(function(m){return machineMatches(m,d);});
+  if(!list.length)return '<div class="empty"><b>No matching machines</b>Try another filter or search.</div>';
+  return '<div class="mgrid">'+list.map(function(m){
+    var st=d.stats[m.id],docs=DOCS.filter(function(x){return m.docs&&m.docs[x[0]];}).length;
+    var av=st.avail==null?null:st.avail*100;
+    var nextPm=d.pms.filter(function(p){return p.machine===m.id&&p.info.next;}).sort(function(a,b){return a.info.left-b.info.left;})[0];
+    return '<button class="mcard" data-act="open-machine" data-id="'+esc(m.id)+'"><div class="mt"><div><h3>'+esc(m.name)+'</h3><div class="r-sub"><span class="mono">'+esc(m.code)+'</span> · '+esc(m.category||'')+(m.location?' · '+esc(m.location):'')+'</div></div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+pill('Class '+m.crit,critK(m.crit))+pill(m.status||'Running',msK(m.status))+'</div></div>'+
+      '<dl><div><dt>Availability</dt><dd class="num">'+(av==null?'–':n1(av)+'%')+'</dd></div><div><dt>Breakdowns</dt><dd class="num">'+st.br+'</dd></div><div><dt>Downtime</dt><dd class="num">'+n1(st.down)+' h</dd></div></dl>'+
+      '<div class="meter '+(docs<2?'bad':docs<4?'warn':'')+'" title="Documents on file"><i style="width:'+(docs*25)+'%"></i></div>'+
+      '<div class="foot"><span>Documents '+docs+' of 4</span><span>'+(st.pmOver?pill(plural(st.pmOver,'PM task')+' overdue','red'):nextPm?'Next PM: '+esc(nextPm.info.left<0?'overdue':nextPm.info.left===0?'today':'in '+plural(nextPm.info.left,'day')):'No PM planned')+'</span></div></button>';}).join('')+'</div>';
+}
+function vMachines(){
+  var d=derive();
+  if(!DB.machines.length)return emptyAll();
+  var cnt={all:DB.machines.length,A:DB.machines.filter(function(m){return m.crit==='A';}).length,repair:DB.machines.filter(function(m){return m.status==='Under repair';}).length,
+    attn:DB.machines.filter(function(m){return reminders(m,d).some(function(r){return r.sev>=2;});}).length};
+  var chips=[['all','All'],['A','Class A'],['attn','Needs attention'],['repair','Under repair']].map(function(c){return '<button class="chip" data-act="mfilter" data-v="'+c[0]+'" aria-pressed="'+(machFilter===c[0])+'">'+c[1]+' · '+cnt[c[0]]+'</button>';}).join('');
+  return '<div class="chips" role="group" aria-label="Filter machines">'+chips+'</div>'+
+    '<div class="search">'+ic('search')+'<label class="sr" for="mach-q">Search machines</label><input id="mach-q" type="search" placeholder="Search by name, ID, make, serial or location" value="'+esc(machQuery)+'" autocomplete="off"></div>'+
+    '<div id="mach-list">'+machCards(d)+'</div>';
+}
+function vParts(){
+  var d=derive();
+  if(!DB.parts.length)return '<div class="empty"><b>No spare parts listed</b>List the parts you cannot run without, how many you hold, and how long the supplier takes. Torque flags what to reorder and takes stock off when a job uses a part.<div class="quick"><button class="btn primary" data-act="new-part">'+ic('plus')+'Add part</button></div></div>';
+  var s=d.s;var list=DB.parts.slice().sort(function(a,b){var x=partInfo(a)==='reorder'?0:1,y=partInfo(b)==='reorder'?0:1;return x-y||String(a.name).localeCompare(String(b.name));});
+  var val=DB.parts.reduce(function(t,k){return t+num(k.qty)*num(k.cost);},0);
+  return '<div class="quick" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="note" style="margin:0">Stock value '+esc(s.currency)+' '+n0(val)+' · '+plural(d.reorder.length,'part')+' to reorder</p>'+(d.reorder.length?'<button class="btn" data-act="copy-reorder">'+ic('copy')+'Copy reorder list</button>':'')+'</div><div class="list">'+list.map(function(k){return partRow(k,d);}).join('')+'</div>';
+}
+
+/* ---------- machine page ---------- */
+function kv(label,val){return '<div class="k">'+esc(label)+'</div><div>'+(val===''||val==null?'<span style="color:var(--muted)">Not recorded</span>':val)+'</div>';}
+function vMachinePage(id){
+  var d=derive(),m=d.mById[id];
+  if(!m)return '<div class="empty"><b>Machine not found</b>It may have been deleted.<div class="quick"><button class="btn" data-act="nav" data-to="machines">Back to machines</button></div></div>';
+  var st=d.stats[id],s=d.s;
+  var tabs=[['overview','Overview'],['history','History'],['schedule','Schedule'],['parts','Parts and cost'],['details','Details']].map(function(x){return '<button data-act="mtab" data-v="'+x[0]+'" aria-pressed="'+(mTab===x[0])+'">'+x[1]+'</button>';}).join('');
+  var h='<div class="tabsrow" role="group" aria-label="Machine sections">'+tabs+'</div>';
+  var jobs=d.jobs.filter(function(j){return j.machine===id;}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(b.no-a.no);});
+  var pms=d.pms.filter(function(p){return p.machine===id;});
+  var parts=DB.parts.filter(function(k){return k.machine===id;});
+  if(mTab==='overview'){
+    var rem=reminders(m,d);
+    h+='<div class="sec" style="margin-top:0"><h2>Reminders</h2><span>'+(rem.length?plural(rem.length,'item'):'none')+'</span></div>'+
+      (rem.length?'<div class="list">'+rem.map(function(r){return attRow(r,d);}).join('')+'</div>':'<div class="empty"><b>Nothing due</b>No overdue work, PM tasks due this week, or low spare parts for this machine.</div>');
+    var k=function(v,u,l,bad){return '<div class="kpi'+(bad?' bad':'')+'"><b class="num">'+v+(u?'<i>'+u+'</i>':'')+'</b><span>'+l+'</span></div>';};
+    h+='<div class="sec"><h2>Last '+d.days+' days</h2></div><div class="kpis">'+k(st.avail==null?'–':n1(st.avail*100),'%','Availability')+k(st.br,'','Breakdowns')+k(n1(st.down),'h','Downtime hours')+
+      k(st.mtbf==null?'None':n0(st.mtbf),st.mtbf==null?'':'h','Time between failures (MTBF)')+k(st.br?n1(st.mttr):'–',st.br?'h':'','Average repair time (MTTR)')+k(n0(st.cost),'','Cost, '+esc(s.currency))+'</div>';
+    h+='<div class="sec"><h2>Repair or replace</h2><span>Lifetime of records</span></div>'+replacePanel(m,st,s);
+    var cats={};jobs.forEach(function(j){if(BREAKDOWN[j.type]){var c=j.cat||'Not recorded';cats[c]=(cats[c]||0)+num(j.downtime);}});
+    var ci=Object.keys(cats).map(function(c){return {l:c,v:cats[c]};}).filter(function(x){return x.v>0;}).sort(function(a,b){return b.v-a.v;}).slice(0,6);
+    h+='<div class="sec"><h2>What keeps breaking it</h2><span>Downtime hours by cause</span></div><div class="panel chart">'+(ci.length?hbar(ci,function(v){return n1(v)+' h';},'Downtime hours by cause for this machine'):'<p class="note">No breakdown downtime recorded yet. Record the cause on each repair to find the pattern.</p>')+'</div>';
+    h+='<div class="sec"><h2>Recent activity</h2><span><button class="btn sm" data-act="mtab" data-v="history">All history</button></span></div>'+(jobs.length?'<div class="list">'+jobs.slice(0,4).map(function(j){return jobRow(j,d);}).join('')+'</div>':'<p class="note">No jobs for this machine yet.</p>');
+  }
+  if(mTab==='history'){
+    var list=jobs.filter(function(j){return hFilter==='all'||(hFilter==='br'?BREAKDOWN[j.type]:!BREAKDOWN[j.type]);});
+    var tDown=0,tCost=0,nbr=0;jobs.forEach(function(j){tDown+=num(j.downtime);tCost+=jobCost(j);if(BREAKDOWN[j.type])nbr++;});
+    var seg=[['all','All'],['br','Breakdowns'],['pm','Maintenance']].map(function(x){return '<button data-act="hfilter" data-v="'+x[0]+'" aria-pressed="'+(hFilter===x[0])+'">'+x[1]+'</button>';}).join('');
+    h+='<div class="kpis" style="margin-bottom:14px"><div class="kpi"><b class="num">'+jobs.length+'</b><span>Jobs on record ('+nbr+' breakdowns)</span></div><div class="kpi"><b class="num">'+n1(tDown)+'<i>h</i></b><span>Total downtime</span></div><div class="kpi"><b class="num">'+n0(tCost)+'</b><span>Total cost, '+esc(s.currency)+'</span></div></div>'+
+      '<div class="seg" role="group" aria-label="Filter history" style="margin-bottom:12px">'+seg+'</div>'+
+      (list.length?'<div class="list">'+list.map(histRow).join('')+'</div>':'<div class="empty"><b>No history yet</b>Every job and every PM task marked done for this machine appears here, with who did it, how long it stopped the machine, and what it cost.<div class="quick"><button class="btn primary" data-act="new-job-for" data-id="'+esc(id)+'">'+ic('plus')+'New job</button></div></div>');
+  }
+  if(mTab==='schedule'){
+    var sj=d.openJobs.filter(function(j){return j.machine===id&&j.sched;}).sort(function(a,b){return a.sched<b.sched?-1:1;});
+    h+='<div class="sec" style="margin-top:0"><h2>Preventive maintenance plan</h2><span><button class="btn sm primary" data-act="new-pm-for" data-id="'+esc(id)+'">'+ic('plus')+'Add task</button></span></div>'+
+      (pms.length?['overdue','soon','ok','none'].map(function(g){var it=pms.filter(function(p){return p.info.st===g;}).sort(function(a,b){return (a.info.left==null?9999:a.info.left)-(b.info.left==null?9999:b.info.left);});return it.length?'<div class="list" style="margin-bottom:10px">'+it.map(function(p){return pmRow(p,d,false);}).join('')+'</div>':'';}).join(''):'<div class="empty"><b>No tasks planned for this machine</b>Add the routine checks and how often they are due. They show here as reminders and in the Plan tab.</div>')+
+      '<div class="sec"><h2>Scheduled jobs</h2></div>'+(sj.length?'<div class="list">'+sj.map(function(j){return jobRow(j,d);}).join('')+'</div>':'<p class="note">No open jobs have a scheduled date.</p>');
+  }
+  if(mTab==='parts'){
+    var use={},other=0,usedCost=0;
+    jobs.forEach(function(j){(j.partsUsed||[]).forEach(function(u){var r=use[u.name]=use[u.name]||{q:0,c:0,last:''};r.q+=num(u.qty);r.c+=num(u.qty)*num(u.cost);if(j.date>r.last)r.last=j.date;usedCost+=num(u.qty)*num(u.cost);});});
+    var totalParts=jobs.reduce(function(t,j){return t+num(j.partsCost);},0),totalLab=jobs.reduce(function(t,j){return t+num(j.labourCost);},0);
+    other=totalParts-usedCost;
+    h+='<div class="kpis" style="margin-bottom:14px"><div class="kpi"><b class="num">'+n0(totalParts)+'</b><span>Parts cost, '+esc(s.currency)+'</span></div><div class="kpi"><b class="num">'+n0(totalLab)+'</b><span>Labour cost, '+esc(s.currency)+'</span></div><div class="kpi"><b class="num">'+n0(totalParts+totalLab)+'</b><span>Total maintenance cost</span></div></div>'+
+      '<div class="sec" style="margin-top:0"><h2>Spare parts for this machine</h2><span><button class="btn sm primary" data-act="new-part-for" data-id="'+esc(id)+'">'+ic('plus')+'Add part</button></span></div>'+
+      (parts.length?'<div class="list">'+parts.map(function(k){return partRow(k,d);}).join('')+'</div>':'<div class="empty"><b>No spare parts listed</b>List the parts this machine needs so they are in stock before it breaks.</div>')+
+      '<div class="sec"><h2>Parts used so far</h2></div>';
+    var ur=Object.keys(use).sort(function(a,b){return use[b].c-use[a].c;});
+    h+=(ur.length||other>0?'<div class="tbl"><table><thead><tr><th>Part</th><th class="r">Quantity</th><th class="r">Cost</th><th>Last used</th></tr></thead><tbody>'+ur.map(function(n){return '<tr><td>'+esc(n)+'</td><td class="r num">'+n0(use[n].q)+'</td><td class="r num">'+n0(use[n].c)+'</td><td class="num">'+fmtDate(use[n].last)+'</td></tr>';}).join('')+(other>0?'<tr><td>Other parts bought for jobs</td><td class="r">–</td><td class="r num">'+n0(other)+'</td><td></td></tr>':'')+'</tbody></table></div>':'<p class="note">No parts recorded against jobs for this machine yet.</p>');
+  }
+  if(mTab==='details'){
+    var age=st.age!=null?n1(st.age)+' years'+(st.lifeUsed!=null?' ('+pct(st.lifeUsed)+' of expected life)':''):'';
+    h+='<div class="quick" style="margin-bottom:12px"><button class="btn primary" data-act="edit-machine" data-id="'+esc(id)+'">'+ic('edit')+'Edit details</button></div>'+
+      '<div class="kv">'+kv('Machine ID',esc(m.code))+kv('Name',esc(m.name))+kv('Category',esc(m.category))+kv('Manufacturer',esc(m.make))+kv('Model',esc(m.model))+kv('Serial number',esc(m.serial))+kv('Year made',esc(m.year))+
+      kv('Rated power or capacity',esc(m.power))+kv('Location',esc(m.location))+kv('Criticality',esc('Class '+m.crit+': '+CRITMEAN[m.crit]))+kv('Status',esc(m.status))+
+      kv('Purchased',m.purchaseDate?fmtDate(m.purchaseDate):'')+kv('Purchase cost',m.purchaseCost?esc(s.currency)+' '+n0(m.purchaseCost):'')+kv('Replacement cost',m.replaceCost?esc(s.currency)+' '+n0(m.replaceCost):'')+
+      kv('Expected life',m.lifeYears?esc(m.lifeYears)+' years':'')+kv('Age',esc(age))+kv('Warranty ends',m.warrantyEnd?fmtDate(m.warrantyEnd):'')+kv('Supplier or service agent',esc(m.supplier))+kv('Supplier contact',esc(m.supplierContact))+kv('Notes',esc(m.notes))+'</div>'+
+      '<div class="sec"><h2>Documents on file</h2></div><div class="docs">'+DOCS.map(function(x){var on=m.docs&&m.docs[x[0]];return '<button class="docb" data-act="toggle-doc" data-k="'+x[0]+'" aria-pressed="'+(!!on)+'">'+ic(on?'check':'plus')+x[1]+'</button>';}).join('')+'</div>'+
+      '<p class="note" style="margin-top:8px">Where they are kept: '+(m.docNote?esc(m.docNote):'not recorded')+'</p>';
+  }
+  return h;
+}
+function replacePanel(m,st,s){
+  if(!st.replaceCost)return '<div class="panel"><p class="note" style="margin:0">Add the purchase cost or replacement cost in this machine\'s details to see whether it is still worth repairing.</p><div class="quick" style="margin-top:10px"><button class="btn" data-act="edit-machine" data-id="'+esc(m.id)+'">Add costs</button></div></div>';
+  var r=st.ratio,cls=st.verdict==='review'?'bad':st.verdict==='watch'?'warn':'';
+  var verdict=st.verdict==='review'?['red','Review repair or replace. Maintenance and downtime cost now equal '+pct(r)+' of the cost of a replacement.']:
+    st.verdict==='watch'?['amber','Keep watching. Maintenance and downtime cost is '+pct(r)+' of the replacement cost. Above 50% is a common point to review.']:
+    ['green','Worth repairing. Maintenance and downtime cost is '+pct(r)+' of the replacement cost.'];
+  return '<div class="panel"><div class="kv" style="border:0;border-radius:0;background:none">'+kv('Repair and parts cost',esc(s.currency)+' '+n0(st.lifeCost))+kv('Downtime hours',n1(st.lifeDown)+' h')+(num(s.lossPerHour)?kv('Production loss estimate',esc(s.currency)+' '+n0(st.loss)+' at '+n0(s.lossPerHour)+' per hour'):kv('Production loss estimate','Set the loss per hour in Settings'))+kv('Replacement cost',esc(s.currency)+' '+n0(st.replaceCost))+(st.age!=null?kv('Age',n1(st.age)+' years'+(st.lifeUsed!=null?', '+pct(st.lifeUsed)+' of expected life':'')):'')+'</div>'+
+    '<div class="meter big '+cls+'" style="margin-top:10px" role="img" aria-label="Maintenance cost as a share of replacement cost"><i style="width:'+Math.min(100,r*100)+'%"></i></div>'+
+    '<div class="verdict '+verdict[0]+'">'+ic(verdict[0]==='green'?'check':'alert')+'<span>'+verdict[1]+(st.rising?' Breakdowns are also rising.':'')+'</span></div></div>';
+}
+
+/* ---------- reports ---------- */
+function reportData(){
+  var days=reportDays||S().periodDays;var d=derive(days);
+  var ms=DB.machines.map(function(m){return {m:m,st:d.stats[m.id]};}).sort(function(a,b){return b.st.down-a.st.down;});
+  var top=ms[0]&&ms[0].st.down>0?ms[0]:null;
+  var brJobs=d.jobs.filter(function(j){return j.date>=d.startIso&&BREAKDOWN[j.type];}).sort(function(a,b){return a.date<b.date?1:-1;});
+  return {d:d,days:days,ms:ms,top:top,brJobs:brJobs};
+}
+function reportLines(r){
+  var d=r.d,s=d.s,L=[];
+  L.push('In the last '+r.days+' days the plant recorded '+plural(d.jobsIn,'job')+', '+d.tBr+' of them breakdowns, with '+n1(d.tDown)+' hours of downtime'+(d.avail==null?'.':' (plant availability '+n1(d.avail*100)+'%).'));
+  if(r.top){var share=d.tDown?r.top.st.down/d.tDown*100:0;var cs=Object.keys(r.top.st.causes).sort(function(a,b){return r.top.st.causes[b]-r.top.st.causes[a];}).slice(0,3);
+    L.push(r.top.m.name+' caused '+n0(share)+'% of all downtime ('+n1(r.top.st.down)+' hours, '+plural(r.top.st.br,'breakdown')+')'+(cs.length?'. Recorded causes: '+cs.join('; ')+'.':'.'));}
+  if(num(s.lossPerHour)&&d.tDown)L.push('Estimated production lost to downtime: '+s.currency+' '+n0(d.loss)+' at '+n0(s.lossPerHour)+' per hour.');
+  if(d.patterns.length){var p=d.patterns[0];var pm=d.mById[p.machine];L.push('Failure pattern: '+(pm?pm.name:'A machine')+' failed from "'+p.cat.toLowerCase()+'" '+p.n+' times in 180 days ('+n1(p.h)+' hours lost). '+(ADVICE[p.cat]||''));}
+  if(d.repeat)L.push(plural(d.repeat,'repeat fault')+' recorded. A repeat fault means the first repair did not remove the root cause.');
+  if(d.pmCompliance!=null)L.push('Preventive maintenance: '+pct(d.pmCompliance)+' of planned tasks are up to date; '+plural(d.pmOver.length,'task')+' overdue. Planned work was '+(d.jobsIn?pct(d.planned/d.jobsIn):'0%')+' of all jobs.');
+  else L.push('No preventive maintenance plan is recorded yet.');
+  var crit=d.reorder.filter(function(k){return k.critical;});
+  L.push(d.reorder.length?plural(d.reorder.length,'spare part')+' at or below minimum stock'+(crit.length?', including critical: '+crit.map(function(k){return k.name;}).join(', ')+'.':'.'):'All listed spare parts are above minimum stock.');
+  if(d.cost)L.push('Maintenance cost in the period: '+s.currency+' '+n0(d.cost)+' (parts '+n0(d.partsCost)+', labour '+n0(d.labCost)+').');
+  var rv=DB.machines.filter(function(m){return d.stats[m.id].verdict==='review';});
+  if(rv.length)L.push('Repair or replace review: '+rv.map(function(m){return m.name;}).join(', ')+'. Total maintenance and downtime cost is above half of the replacement cost.');
+  return L;
+}
+function reportText(){
+  var r=reportData(),s=r.d.s;
+  return s.company+' maintenance summary ('+fmtDate(r.d.startIso)+' to '+fmtDate(iso(todayD()))+')\n\n'+reportLines(r).join('\n\n');
+}
+function vReport(){
+  var r=reportData(),d=r.d,s=d.s;
+  if(!DB.machines.length)return emptyAll();
+  var lines=reportLines(r);
+  var seg=[30,90,180,365].map(function(n){return '<button data-act="rdays" data-v="'+n+'" aria-pressed="'+(r.days===n)+'">'+n+' days</button>';}).join('');
+  var rows=r.ms.map(function(x){var st=x.st;return '<tr><td><b>'+esc(x.m.name)+'</b><br><span class="mono">'+esc(x.m.code)+'</span></td><td>'+esc(x.m.crit)+'</td><td class="r num">'+st.br+(st.br>=3?' '+pill('Frequent','red'):'')+'</td><td class="r num">'+n1(st.down)+'</td><td class="r num">'+(st.br?n1(st.mttr):'–')+'</td><td class="r num">'+(st.mtbf==null?'–':n0(st.mtbf))+'</td><td class="r num">'+(st.avail==null?'–':n1(st.avail*100)+'%')+'</td><td class="r num">'+n0(st.cost)+'</td></tr>';}).join('');
+  var catItems=Object.keys(d.byCat).map(function(c){return {l:c,v:d.byCat[c].h};}).filter(function(x){return x.v>0;}).sort(function(a,b){return b.v-a.v;}).slice(0,7);
+  var costItems=r.ms.map(function(x){return {l:x.m.name,v:x.st.cost};}).filter(function(x){return x.v>0;}).sort(function(a,b){return b.v-a.v;}).slice(0,7);
+  var pat=d.patterns.map(function(p){var m=d.mById[p.machine];return '<div class="pattern"><b>'+esc(m?m.name:'Machine')+': '+esc(p.cat)+', '+p.n+' times in 180 days</b>'+n1(p.h)+' hours lost, cost '+esc(s.currency)+' '+n0(p.cost)+'.<p>'+esc(ADVICE[p.cat]||'Look for the root cause.')+'</p></div>';}).join('');
+  var repl=r.ms.filter(function(x){return x.st.replaceCost;}).sort(function(a,b){return (b.st.ratio||0)-(a.st.ratio||0);}).map(function(x){var st=x.st;return '<tr><td><b>'+esc(x.m.name)+'</b></td><td class="r num">'+n0(st.lifeCost)+'</td><td class="r num">'+n1(st.lifeDown)+'</td><td class="r num">'+n0(st.replaceCost)+'</td><td class="r num">'+pct(st.ratio)+'</td><td>'+(st.verdict==='review'?pill('Review','red'):st.verdict==='watch'?pill('Watch','amber'):pill('Keep','green'))+(st.rising?' '+pill('Rising failures','amber'):'')+'</td></tr>';}).join('');
+  var tech=Object.keys(d.byTech).sort(function(a,b){return d.byTech[b].n-d.byTech[a].n;}).map(function(n){var t=d.byTech[n];return '<tr><td>'+esc(n)+'</td><td class="r num">'+t.n+'</td><td class="r num">'+t.done+'</td><td class="r num">'+t.late+'</td><td class="r num">'+n1(t.h)+'</td></tr>';}).join('');
+  var br=r.brJobs.slice(0,12).map(function(j){var m=d.mById[j.machine];return '<tr><td class="num">'+fmtDate(j.date)+'</td><td>'+esc(m?m.name:'')+'</td><td>'+esc(j.desc)+'</td><td>'+esc(j.cat||'')+(j.cause&&j.cause!=='-'?'<br><span class="note">'+esc(j.cause)+'</span>':'')+'</td><td>'+esc(j.tech||'')+'</td><td class="r num">'+n1(num(j.downtime))+'</td></tr>';}).join('');
+  var k=function(v,l){return '<div class="kpi"><b class="num">'+v+'</b><span>'+l+'</span></div>';};
+  return '<div class="quick" style="margin-bottom:12px;justify-content:space-between;align-items:center"><div class="seg" role="group" aria-label="Report period">'+seg+'</div><div class="quick"><button class="btn" data-act="copy-report">'+ic('copy')+'Copy summary</button>'+(dlc?'<button class="btn" data-act="csv">'+ic('down')+'Jobs as CSV</button>':'')+'</div></div>'+
+   '<article class="report"><div class="meta">'+esc(s.company)+' · '+fmtDate(d.startIso)+' to '+fmtDate(iso(todayD()))+'</div>'+
+   '<h3 style="margin-top:6px">Summary</h3>'+lines.map(function(l){return '<p>'+esc(l)+'</p>';}).join('')+
+   '<h3>Key measures</h3><div class="kpis">'+k(d.jobsIn?pct(d.planned/d.jobsIn):'–','Planned work share of all jobs')+k(d.pmCompliance==null?'–':pct(d.pmCompliance),'PM tasks up to date')+k(d.openJobs.length+(d.oldest?' ('+d.oldest+' d)':''),'Open jobs (oldest age)')+k(d.repeat,'Repeat faults')+k(d.noCat,'Breakdowns with no cause category')+k(num(s.lossPerHour)?mny(d.loss):'Set loss per hour','Estimated production loss')+'</div>'+
+   '<h3>Machine performance</h3><div class="tbl"><table><thead><tr><th>Machine</th><th>Class</th><th class="r">Breakdowns</th><th class="r">Downtime h</th><th class="r">MTTR h</th><th class="r">MTBF h</th><th class="r">Availability</th><th class="r">Cost</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   '<h3>Failure patterns</h3>'+(pat||'<p class="note">No machine has failed from the same cause twice in 180 days.'+(d.noCat?' '+d.noCat+' breakdown(s) have no cause category, so patterns may be hidden. Record the cause on every repair.':'')+'</p>')+
+   '<h3>Major causes of lost production</h3><div class="grid2"><div class="panel chart"><h3 style="text-transform:none;letter-spacing:0;font:600 14px var(--font-body)">Downtime hours by cause</h3>'+(catItems.length?hbar(catItems,function(v){return n1(v)+' h';},'Downtime hours by failure cause'):'<p class="note">No breakdown downtime in this period.</p>')+'</div>'+
+   '<div class="panel chart"><h3 style="text-transform:none;letter-spacing:0;font:600 14px var(--font-body)">Cost by machine, '+esc(s.currency)+'</h3>'+(costItems.length?hbar(costItems,function(v){return n0(v);},'Maintenance cost by machine'):'<p class="note">No costs recorded in this period.</p>')+'</div></div>'+
+   '<h3>Repair or replace watch</h3>'+(repl?'<div class="tbl"><table><thead><tr><th>Machine</th><th class="r">Repair cost</th><th class="r">Downtime h</th><th class="r">Replacement cost</th><th class="r">Cost vs replacement</th><th>Verdict</th></tr></thead><tbody>'+repl+'</tbody></table></div><p class="note" style="margin-top:8px">Cost vs replacement adds all recorded repair and parts cost to the estimated production loss, then divides by the replacement cost. Around 50% is a common point to review.</p>':'<p class="note">Add purchase or replacement costs to your machines to use this.</p>')+
+   '<h3>Work by technician</h3>'+(tech?'<div class="tbl"><table><thead><tr><th>Technician</th><th class="r">Jobs</th><th class="r">Completed</th><th class="r">Completed late</th><th class="r">Downtime h</th></tr></thead><tbody>'+tech+'</tbody></table></div>':'<p class="note">No jobs have a technician recorded.</p>')+
+   '<h3>Breakdowns in the period</h3>'+(br?'<div class="tbl"><table><thead><tr><th>Date</th><th>Machine</th><th>Problem</th><th>Cause</th><th>Who</th><th class="r">Hours</th></tr></thead><tbody>'+br+'</tbody></table></div>':'<p class="note">No breakdowns recorded in this period.</p>')+
+   '<h3>Definitions</h3><p class="note">MTTR is average repair time for breakdowns. MTBF is scheduled hours minus downtime, divided by breakdowns. Availability is scheduled hours minus downtime, divided by scheduled hours. Scheduled hours assume '+s.hoursPerDay+' hours a day, '+s.daysPerWeek+' days a week.</p></article>';
+}
+var VIEWS={home:vHome,jobs:vJobs,plan:vPlan,machines:vMachines,parts:vParts,report:vReport};
+var TITLES={home:'Today',jobs:'Jobs',plan:'Plan',machines:'Machines',parts:'Spare parts',report:'Reports'};
+var PRIMARY={jobs:['new-job','New job'],plan:['new-pm','Add task'],machines:['new-machine','Register machine'],parts:['new-part','Add part']};
+function isMachineRoute(){return route.indexOf('m-')===0;}
+function routeValid(h){return !!VIEWS[h]||/^m-[A-Za-z0-9]+$/.test(h);}
+
+function render(){
+  var active=document.activeElement;
+  if(route==='jobs'&&active&&active.id==='job-q'){var jl=$('#job-list');if(jl){jl.innerHTML=jobListHTML();return;}}
+  if(route==='machines'&&active&&active.id==='mach-q'){var ml=$('#mach-list');if(ml){ml.innerHTML=machCards(derive());return;}}
+  var s=S(),d=null;
+  try{d=derive();}catch(e){}
+  var top,mm=null;
+  if(isMachineRoute()){
+    mm=byId('machines',route.slice(2));
+    top='<div><button class="btn sm ghost back" data-act="nav" data-to="machines">'+ic('back')+'All machines</button><h1>'+esc(mm?mm.name:'Machine')+'</h1><div class="sub">'+(mm?'<span class="mono">'+esc(mm.code)+'</span> · '+esc(mm.category||'No category')+' · '+esc(mm.location||'No location')+' · '+pill('Class '+mm.crit,critK(mm.crit))+' '+pill(mm.status||'Running',msK(mm.status)):'')+'</div></div>'+
+      '<div class="acts">'+(mm?'<button class="btn primary" data-act="new-job-for" data-id="'+esc(mm.id)+'">'+ic('plus')+'New job</button>':'')+'<button class="btn icon-btn" data-act="settings" aria-label="Settings">'+ic('sliders')+'</button></div>';
+  }else{
+    var pr=PRIMARY[route];
+    top='<div><h1>'+esc(TITLES[route])+'</h1><div class="sub">'+(route==='home'?esc(s.company)+' · '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):esc(s.company))+'</div></div>'+
+      '<div class="acts">'+(pr?'<button class="btn primary" data-act="'+pr[0]+'">'+ic('plus')+pr[1]+'</button>':'')+'<button class="btn icon-btn" data-act="settings" aria-label="Settings">'+ic('sliders')+'</button></div>';
+  }
+  $('#top').innerHTML=top;
+  var bn='';
+  if(mode==='local')bn='<div class="banner">You are not signed in, so your data is saved on this device only.</div>';
+  else if(readOnly)bn='<div class="banner">View only. You can read this system but not change it.</div>';
+  else if(loadFailed)bn='<div class="banner">Your data could not be reached yet. What you see may be out of date.</div>';
+  var hasSample=COLS.some(function(c){return DB[c].some(function(x){return x.sample;});});
+  if(hasSample&&!readOnly)bn+='<div class="banner" style="background:var(--blue-soft);color:var(--blue)">You are looking at sample data from a printing plant. <button class="btn sm" data-act="clear-sample" style="margin-left:8px">Clear sample data</button></div>';
+  $('#banner').innerHTML=bn;
+  var ready=COLS.every(function(c){return loaded[c];})||loadFailed;
+  var cur0=route;
+  $('#view').innerHTML=ready?(isMachineRoute()?vMachinePage(route.slice(2)):VIEWS[route]()):'<div class="loading">Loading your data…</div>';
+  var badge=function(n){return n?'<span class="badge">'+n+'</span>':'';};
+  var bj=d?d.overJobs.length:0,bp=d?d.pmOver.length:0;
+  var navRoute=isMachineRoute()?'machines':route;
+  var nb=NAV.map(function(n){var b=n[0]==='jobs'?badge(bj):n[0]==='plan'?badge(bp):'';return {id:n[0],label:n[1],icon:n[2],badge:b};});
+  $('#tabs').innerHTML=nb.map(function(n){return '<button class="tab" data-act="nav" data-to="'+n.id+'"'+(navRoute===n.id?' aria-current="page"':'')+'>'+ic(n.icon)+n.label+n.badge+'</button>';}).join('');
+  $('#rail').innerHTML='<div class="brand">'+ic('nut')+'<div><b>Torque</b><small>'+esc(s.company)+'</small></div></div>'+
+    nb.map(function(n){return '<button class="rn" data-act="nav" data-to="'+n.id+'"'+(navRoute===n.id?' aria-current="page"':'')+'>'+ic(n.icon)+n.label+n.badge+'</button>';}).join('')+
+    '<div class="spacer"></div><button class="rn" data-act="settings">'+ic('sliders')+'Settings</button>';
+}
+
+/* ---------- sheets and forms ---------- */
+var sheetOpen=false,lastFocus=null;
+function openSheet(title,body,footer){
+  closeSheet(true);lastFocus=document.activeElement;
+  $('#sheet-root').innerHTML='<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="sheet-h"><h2>'+esc(title)+'</h2><button class="btn icon-btn ghost" data-act="close-sheet" aria-label="Close">'+ic('x')+'</button></div>'+body+'<div class="sheet-f" id="sheet-f">'+footer+'</div></div></div>';
+  sheetOpen=true;document.body.style.overflow='hidden';
+  var first=$('#sheet-root input:not([type=checkbox]),#sheet-root select,#sheet-root textarea');if(first&&window.innerWidth>700)first.focus();
+}
+function closeSheet(keep){
+  $('#sheet-root').innerHTML='';sheetOpen=false;document.body.style.overflow='';
+  if(!keep&&lastFocus&&lastFocus.focus){try{lastFocus.focus();}catch(e){}}
+}
+function fld(id,label,ctl,hint){return '<div class="f"><label for="'+id+'">'+label+'</label>'+ctl+(hint?'<small>'+hint+'</small>':'')+'<div class="err" id="'+id+'-e" role="alert"></div></div>';}
+function inp(id,v,type,extra){return '<input id="'+id+'" type="'+(type||'text')+'" value="'+esc(v==null?'':v)+'" '+(extra||'')+'>';}
+function sel(id,opts,val){return '<select id="'+id+'">'+opts.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(v)+'"'+(String(v)===String(val==null?'':val)?' selected':'')+'>'+esc(l)+'</option>';}).join('')+'</select>';}
+function txa(id,v,rows){return '<textarea id="'+id+'" rows="'+(rows||3)+'">'+esc(v||'')+'</textarea>';}
+function val(id){var e=document.getElementById(id);return e?e.value.trim():'';}
+function setErr(id,m){var e=document.getElementById(id+'-e');if(e)e.textContent=m||'';}
+function machineOpts(){return [['','Choose a machine']].concat(DB.machines.slice().sort(function(a,b){return String(a.code).localeCompare(String(b.code));}).map(function(m){return [m.id,m.code+'  '+m.name];}));}
+function techInput(id,v){var t=S().techs||[];return '<input id="'+id+'" type="text" list="'+id+'-l" value="'+esc(v||'')+'" autocomplete="off" placeholder="Name"><datalist id="'+id+'-l">'+t.map(function(x){return '<option value="'+esc(x)+'">';}).join('')+'</datalist>';}
+function delFooter(act,extra){return '<button class="btn primary" data-act="'+act+'">'+ic('check')+'Save</button>'+(extra||'')+'<span class="grow"></span>';}
+function confirmDelete(kind,act){
+  $('#sheet-f').innerHTML='<span class="grow" style="font-weight:600">Delete this '+kind+'?</span><button class="btn danger" data-act="'+act+'">Yes, delete</button><button class="btn" data-act="cancel-delete">Keep it</button>';
+}
+var cur={};
+function puRow(partId,qty,mid){
+  var parts=DB.parts.slice().sort(function(a,b){var x=a.machine===mid?0:1,y=b.machine===mid?0:1;return x-y||String(a.name).localeCompare(String(b.name));});
+  return '<div class="pu"><select class="pu-part" aria-label="Part used">'+[['','Choose a part']].concat(parts.map(function(p){return [p.id,p.name+' ('+num(p.qty)+' in stock)'];})).map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===partId?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>'+
+    '<input class="pu-qty" type="number" min="1" step="1" value="'+(qty||1)+'" aria-label="Quantity used" inputmode="numeric"><button class="btn icon-btn" data-act="pu-del" aria-label="Remove this part">'+ic('x')+'</button></div>';
+}
+function jobSheet(id,preset){
+  var j=id?byId('jobs',id):null;
+  if(!j){j=Object.assign({date:iso(todayD()),type:'Repair',priority:'Regular',status:'Pending',downtime:'',partsCost:'',labourCost:''},preset||{});}
+  cur={kind:'job',id:id,orig:j};
+  var applied=!!j.stockApplied;
+  var other=j.partsOther!=null?j.partsOther:((j.partsUsed&&j.partsUsed.length)?0:j.partsCost);
+  var partsBlock=applied?
+    '<div class="f"><label>Parts taken from stock</label><p class="note" style="margin:0">'+((j.partsUsed||[]).map(function(u){return esc(u.name)+' × '+num(u.qty);}).join(', ')||'None')+'. Stock was already reduced when this job was completed.</p></div>':
+    '<div class="f"><label>Spare parts used</label><div id="pu-rows">'+((j.partsUsed||[]).map(function(u){return puRow(u.id,u.qty,j.machine);}).join(''))+'</div><button class="btn sm" data-act="pu-add" type="button">'+ic('plus')+'Add a part from stock</button><small>When the job is completed these come off your stock automatically.</small></div>';
+  var body=fld('j-machine','Machine',sel('j-machine',machineOpts(),j.machine))+
+   '<div class="two">'+fld('j-type','Type',sel('j-type',TYPES,j.type))+fld('j-prio','Priority',sel('j-prio',PRIORITIES,j.priority),'Target: '+TARGET[j.priority||'Regular']+' day(s)')+'</div>'+
+   fld('j-desc','Problem or task',txa('j-desc',j.desc,2),'What happened, or what needs doing.')+
+   '<div class="two">'+fld('j-sym','Symptom',sel('j-sym',[['','Not set']].concat(SYMPTOMS),j.sym))+fld('j-cat','Cause category',sel('j-cat',[['','Not set']].concat(CAUSES),j.cat))+'</div>'+
+   fld('j-cause','Root cause (why it happened)',inp('j-cause',j.cause),'Ask why five times. The cause category is what lets Torque find patterns.')+
+   fld('j-rem','What was done',sel('j-rem',[['','Not set']].concat(REMEDIES),j.rem))+
+   '<div class="chk"><input id="j-repeat" type="checkbox"'+(j.repeat?' checked':'')+'><label for="j-repeat">This is a repeat fault</label></div>'+
+   '<div class="two">'+fld('j-date','Date raised',inp('j-date',j.date,'date'))+fld('j-status','Status',sel('j-status',STATUSES,j.status))+'</div>'+
+   '<div class="two">'+fld('j-tech','Technician',techInput('j-tech',j.tech))+fld('j-sched','Scheduled for',inp('j-sched',j.sched||'','date'))+'</div>'+
+   '<details class="more"'+((j.status==='Completed'||j.downtime)?' open':'')+'><summary>Completion details</summary>'+
+   '<div class="two">'+fld('j-done','Date completed',inp('j-done',j.done||'','date'))+fld('j-down','Machine downtime (hours)',inp('j-down',j.downtime,'number','min="0" step="0.5" inputmode="decimal"'))+'</div>'+partsBlock+
+   '<div class="two">'+fld('j-pc','Other parts bought ('+esc(S().currency)+')',inp('j-pc',other,'number','min="0" step="1" inputmode="numeric"'))+fld('j-lc','Labour cost ('+esc(S().currency)+')',inp('j-lc',j.labourCost,'number','min="0" step="1" inputmode="numeric"'))+'</div>'+
+   fld('j-notes','Notes and findings',txa('j-notes',j.notes,2))+'</details>';
+  var f=delFooter('save-job',j.status!=='Completed'?'<button class="btn" data-act="job-complete">Mark completed</button>':'')+(id?'<button class="btn danger" data-act="del-job">Delete</button>':'');
+  openSheet(id?wo(j.no):'New job',body,f);
+}
+function saveJob(){
+  var o=cur.orig||{};var err=false;
+  if(!val('j-machine')){setErr('j-machine','Choose the machine this job is for.');err=true;}else setErr('j-machine','');
+  if(!val('j-desc')){setErr('j-desc','Describe the problem or task.');err=true;}else setErr('j-desc','');
+  if(!val('j-date')){setErr('j-date','Enter the date.');err=true;}else setErr('j-date','');
+  if(err)return;
+  var status=val('j-status'),done=val('j-done');
+  if(status==='Completed'&&!done)done=iso(todayD());
+  var no=o.no;if(!cur.id){no=DB.jobs.reduce(function(m,x){return Math.max(m,x.no||0);},0)+1;}
+  var used=o.partsUsed||[],deduct=false;
+  if(!o.stockApplied){
+    var merged={};
+    Array.prototype.forEach.call(document.querySelectorAll('#pu-rows .pu'),function(row){
+      var pid=row.querySelector('.pu-part').value,q=Math.round(num(row.querySelector('.pu-qty').value));if(!pid||q<1)return;
+      var p=byId('parts',pid);if(!p)return;merged[pid]=merged[pid]||{id:pid,name:p.name,qty:0,cost:num(p.cost)};merged[pid].qty+=q;});
+    used=Object.keys(merged).map(function(k){return merged[k];});
+    deduct=status==='Completed'&&used.length>0;
+  }
+  var other=val('j-pc')===''?0:num(val('j-pc'));
+  var rowsCost=used.reduce(function(t,u){return t+u.qty*u.cost;},0);
+  var doc={no:no,date:val('j-date'),machine:val('j-machine'),type:val('j-type'),priority:val('j-prio'),desc:val('j-desc'),sym:val('j-sym'),cat:val('j-cat'),cause:val('j-cause'),rem:val('j-rem'),
+    repeat:document.getElementById('j-repeat').checked,tech:val('j-tech'),sched:val('j-sched'),status:status,done:done,notes:val('j-notes'),
+    downtime:val('j-down')===''?0:num(val('j-down')),partsUsed:used,partsOther:other,partsCost:rowsCost+other,labourCost:val('j-lc')===''?0:num(val('j-lc')),stockApplied:!!o.stockApplied||deduct};
+  if(o.pmId)doc.pmId=o.pmId;if(o.sample)doc.sample=true;
+  var id=cur.id||gid();var ops=[put('jobs',id,doc)];var low=[];
+  if(deduct)used.forEach(function(u){var p=byId('parts',u.id);if(p){var pd=clean(p);pd.qty=Math.max(0,num(p.qty)-u.qty);ops.push(put('parts',p.id,pd));if(pd.qty<=num(p.min))low.push(p.name);}});
+  Promise.all(ops).then(function(){toast((cur.id?'Job updated':wo(no)+' created')+(low.length?'. Reorder: '+low.join(', '):deduct?'. Stock updated':''));closeSheet();}).catch(function(e){toast(failMsg(e));});
+}
+function machineSheet(id){
+  var m=id?byId('machines',id):null;
+  if(!m){var n=DB.machines.length+1;m={code:'E'+pad(n),name:'',category:'',make:'',model:'',serial:'',year:'',location:'',crit:'B',status:'Running',power:'',purchaseDate:'',purchaseCost:'',replaceCost:'',lifeYears:'',warrantyEnd:'',supplier:'',supplierContact:'',notes:'',docNote:'',docs:{}};}
+  cur={kind:'machine',id:id,orig:m};
+  var body='<div class="two">'+fld('m-code','Machine ID',inp('m-code',m.code))+fld('m-crit','Criticality',sel('m-crit',CRIT.map(function(c){return [c,c+' · '+CRITMEAN[c]];}),m.crit))+'</div>'+
+   fld('m-name','Machine name',inp('m-name',m.name,'text','placeholder="Offset press"'))+
+   '<div class="two">'+fld('m-cat','Category',sel('m-cat',[['','Choose']].concat(MCATS),m.category))+fld('m-status','Status',sel('m-status',MSTATUS,m.status))+'</div>'+
+   '<div class="two">'+fld('m-make','Manufacturer',inp('m-make',m.make))+fld('m-model','Model',inp('m-model',m.model))+'</div>'+
+   '<div class="two">'+fld('m-serial','Serial number',inp('m-serial',m.serial))+fld('m-year','Year made',inp('m-year',m.year,'number','min="1900" max="2100" step="1" inputmode="numeric"'))+'</div>'+
+   '<div class="two">'+fld('m-loc','Location in the plant',inp('m-loc',m.location))+fld('m-power','Rated power or capacity',inp('m-power',m.power,'text','placeholder="45 kW"'))+'</div>'+
+   '<details class="more" open><summary>Cost, age and warranty</summary>'+
+   '<div class="two">'+fld('m-pdate','Date purchased',inp('m-pdate',m.purchaseDate,'date'))+fld('m-warr','Warranty ends',inp('m-warr',m.warrantyEnd,'date'))+'</div>'+
+   '<div class="two">'+fld('m-pcost','Purchase cost ('+esc(S().currency)+')',inp('m-pcost',m.purchaseCost,'number','min="0" step="1" inputmode="numeric"'))+fld('m-rcost','Cost to replace today ('+esc(S().currency)+')',inp('m-rcost',m.replaceCost,'number','min="0" step="1" inputmode="numeric"'),'Used for the repair or replace check.')+'</div>'+
+   fld('m-life','Expected life (years)',inp('m-life',m.lifeYears,'number','min="1" max="80" step="1" inputmode="numeric"'))+'</details>'+
+   '<details class="more"><summary>Supplier and notes</summary>'+
+   '<div class="two">'+fld('m-sup','Supplier or service agent',inp('m-sup',m.supplier))+fld('m-supc','Supplier contact',inp('m-supc',m.supplierContact))+'</div>'+
+   fld('m-docnote','Where the manuals and drawings are kept',inp('m-docnote',m.docNote))+fld('m-notes','Notes',txa('m-notes',m.notes,2))+'</details>';
+  openSheet(id?'Edit machine':'Register machine',body,delFooter('save-machine')+(id?'<button class="btn danger" data-act="del-machine">Delete</button>':''));
+}
+function saveMachine(){
+  var o=cur.orig||{};
+  if(!val('m-name')){setErr('m-name','Enter the machine name.');return;}
+  var doc={code:val('m-code')||'E00',name:val('m-name'),category:val('m-cat'),make:val('m-make'),model:val('m-model'),serial:val('m-serial'),year:val('m-year')===''?'':num(val('m-year')),
+    location:val('m-loc'),power:val('m-power'),crit:val('m-crit'),status:val('m-status'),purchaseDate:val('m-pdate'),warrantyEnd:val('m-warr'),
+    purchaseCost:val('m-pcost')===''?'':num(val('m-pcost')),replaceCost:val('m-rcost')===''?'':num(val('m-rcost')),lifeYears:val('m-life')===''?'':num(val('m-life')),
+    supplier:val('m-sup'),supplierContact:val('m-supc'),docNote:val('m-docnote'),notes:val('m-notes'),docs:o.docs||{}};
+  if(o.sample)doc.sample=true;
+  var id=cur.id||gid();
+  save(put('machines',id,doc),cur.id?'Machine updated':'Machine registered',function(){closeSheet();if(!cur.id){mTab='overview';go('m-'+id);}});
+}
+function pmSheet(id,machine){
+  var p=id?byId('pm',id):null;
+  if(!p)p={machine:machine||'',task:'',freq:'Monthly',last:iso(todayD()),tech:'',instructions:''};
+  cur={kind:'pm',id:id,orig:p};
+  var body=fld('p-machine','Machine',sel('p-machine',machineOpts(),p.machine))+fld('p-task','Task: what to check or do',txa('p-task',p.task,2))+
+   '<div class="two">'+fld('p-freq','How often',sel('p-freq',Object.keys(FREQ),p.freq))+fld('p-last','Last done',inp('p-last',p.last||'','date'))+'</div>'+fld('p-tech','Who does it',techInput('p-tech',p.tech))+
+   fld('p-ins','Checklist or instructions',txa('p-ins',p.instructions,3),'Steps, settings, or what to look for.');
+  openSheet(id?'Edit PM task':'New PM task',body,delFooter('save-pm')+(id?'<button class="btn" data-act="pm-done" data-id="'+esc(id)+'">Mark done</button><button class="btn danger" data-act="del-pm">Delete</button>':''));
+}
+function savePm(){
+  var o=cur.orig||{};var err=false;
+  if(!val('p-machine')){setErr('p-machine','Choose the machine.');err=true;}else setErr('p-machine','');
+  if(!val('p-task')){setErr('p-task','Describe the task.');err=true;}else setErr('p-task','');
+  if(err)return;
+  var doc={machine:val('p-machine'),task:val('p-task'),freq:val('p-freq'),last:val('p-last'),tech:val('p-tech'),instructions:val('p-ins')};if(o.sample)doc.sample=true;
+  save(put('pm',cur.id||gid(),doc),cur.id?'Task updated':'Task added',closeSheet);
+}
+function pmDoneSheet(id){
+  var p=byId('pm',id);if(!p)return;var m=byId('machines',p.machine);
+  cur={kind:'pmdone',id:id,orig:p};
+  var body='<p class="note" style="margin:-4px 0 12px">'+esc(p.task)+(m?' · '+esc(m.name):'')+'</p>'+(p.instructions?'<div class="panel" style="margin-bottom:12px;white-space:pre-wrap;font-size:14px">'+esc(p.instructions)+'</div>':'')+
+   '<div class="two">'+fld('d-date','Date done',inp('d-date',iso(todayD()),'date'))+fld('d-tech','Done by',techInput('d-tech',p.tech))+'</div>'+
+   '<div class="two">'+fld('d-down','Machine stopped (hours)',inp('d-down',0,'number','min="0" step="0.5" inputmode="decimal"'))+fld('d-lab','Labour cost ('+esc(S().currency)+')',inp('d-lab','','number','min="0" step="1" inputmode="numeric"'))+'</div>'+
+   fld('d-notes','Findings',txa('d-notes','',2),'Anything worn, loose, leaking or close to failing. This goes in the machine history.');
+  openSheet('Mark task done',body,'<button class="btn primary" data-act="save-pmdone">'+ic('check')+'Record as done</button><span class="grow"></span>');
+}
+function savePmDone(){
+  var p=cur.orig;if(!val('d-date')){setErr('d-date','Enter the date.');return;}
+  var no=DB.jobs.reduce(function(m,x){return Math.max(m,x.no||0);},0)+1;var dt=val('d-date');
+  var job={no:no,date:dt,machine:p.machine,type:'Preventive',priority:'Regular',desc:p.task,sym:'',cat:'',cause:'',rem:'',repeat:false,tech:val('d-tech'),sched:'',status:'Completed',done:dt,
+    notes:val('d-notes'),downtime:val('d-down')===''?0:num(val('d-down')),partsUsed:[],partsOther:0,partsCost:0,labourCost:val('d-lab')===''?0:num(val('d-lab')),stockApplied:true,pmId:p.id};
+  var pd=clean(p);pd.last=dt;if(val('d-tech'))pd.tech=val('d-tech');
+  Promise.all([put('jobs',gid(),job),put('pm',p.id,pd)]).then(function(){toast('Recorded in the machine history');closeSheet();}).catch(function(e){toast(failMsg(e));});
+}
+function partSheet(id,machine){
+  var k=id?byId('parts',id):null;
+  if(!k)k={name:'',machine:machine||'',critical:false,qty:1,min:1,lead:'',supplier:'',cost:'',loc:''};
+  cur={kind:'part',id:id,orig:k};
+  var mo=[['','Any machine']].concat(machineOpts().slice(1));
+  var body=fld('k-name','Part',inp('k-name',k.name,'text','placeholder="Feeder suction cups"'))+fld('k-machine','Used on',sel('k-machine',mo,k.machine))+
+   '<div class="chk"><input id="k-crit" type="checkbox"'+(k.critical?' checked':'')+'><label for="k-crit">Critical part: the machine stops without it</label></div>'+
+   '<div class="two">'+fld('k-qty','In stock',inp('k-qty',k.qty,'number','min="0" step="1" inputmode="numeric"'))+fld('k-min','Minimum to keep',inp('k-min',k.min,'number','min="0" step="1" inputmode="numeric"'))+'</div>'+
+   '<div class="two">'+fld('k-lead','Supplier lead time (days)',inp('k-lead',k.lead,'number','min="0" step="1" inputmode="numeric"'))+fld('k-cost','Unit cost ('+esc(S().currency)+')',inp('k-cost',k.cost,'number','min="0" step="1" inputmode="numeric"'))+'</div>'+
+   '<div class="two">'+fld('k-sup','Supplier',inp('k-sup',k.supplier))+fld('k-loc','Shelf or location',inp('k-loc',k.loc))+'</div>';
+  openSheet(id?'Edit part':'New part',body,delFooter('save-part')+(id?'<button class="btn danger" data-act="del-part">Delete</button>':''));
+}
+function savePart(){
+  var o=cur.orig||{};
+  if(!val('k-name')){setErr('k-name','Enter the part name.');return;}
+  var doc={name:val('k-name'),machine:val('k-machine'),critical:document.getElementById('k-crit').checked,qty:num(val('k-qty')),min:num(val('k-min')),lead:val('k-lead')===''?'':num(val('k-lead')),supplier:val('k-sup'),cost:val('k-cost')===''?'':num(val('k-cost')),loc:val('k-loc')};
+  if(o.sample)doc.sample=true;
+  save(put('parts',cur.id||gid(),doc),cur.id?'Part updated':'Part added',closeSheet);
+}
+function settingsSheet(){
+  var s=S();cur={kind:'settings'};
+  var body=fld('s-company','Company name',inp('s-company',s.company))+
+   '<div class="two">'+fld('s-cur','Currency',inp('s-cur',s.currency))+fld('s-days','Reporting period (days)',inp('s-days',s.periodDays,'number','min="7" max="730" step="1"'))+'</div>'+
+   '<div class="two">'+fld('s-hrs','Operating hours per day',inp('s-hrs',s.hoursPerDay,'number','min="1" max="24" step="0.5"'))+fld('s-dpw','Working days per week',inp('s-dpw',s.daysPerWeek,'number','min="1" max="7" step="1"'))+'</div>'+
+   '<p class="note" style="margin:-4px 0 12px">Operating hours and working days set the scheduled hours used for availability and MTBF. Set them to match how the plant really runs.</p>'+
+   fld('s-loss','Production loss per hour of downtime ('+esc(s.currency)+')',inp('s-loss',s.lossPerHour||'','number','min="0" step="1" inputmode="numeric"'),'Optional. The profit you lose for each hour a machine is stopped. It makes the cost of downtime and the repair or replace check realistic.')+
+   fld('s-techs','Technicians',txa('s-techs',(s.techs||[]).join('\n'),4),'One name per line. They appear when you assign a job or a PM task.')+
+   '<div class="quick"><button class="btn" data-act="load-sample">Load sample data</button><button class="btn" data-act="clear-sample">Clear sample data</button></div>';
+  openSheet('Settings',body,delFooter('save-settings'));
+}
+function saveSettings(){
+  var techs=val('s-techs').split('\n').map(function(x){return x.trim();}).filter(Boolean);
+  var doc={company:val('s-company')||DEFAULTS.company,currency:val('s-cur')||DEFAULTS.currency,periodDays:Math.max(7,Math.min(730,Math.round(num(val('s-days'))||30))),
+    hoursPerDay:Math.max(1,Math.min(24,num(val('s-hrs'))||8)),daysPerWeek:Math.max(1,Math.min(7,Math.round(num(val('s-dpw'))||6))),lossPerHour:Math.max(0,num(val('s-loss'))),techs:techs};
+  save(put('settings','main',doc),'Settings saved',closeSheet);
+}
+
+/* ---------- sample data ---------- */
+function sampleDocs(){
+  var T=todayD();function ago(n){return n==null?'':iso(addDays(T,-n));}
+  var FA='Freelancer A',FB='Freelancer B',FC='Freelancer C',ME='Maintenance engineer';
+  var D={machines:{},jobs:{},pm:{},parts:{}};
+  function M(id,o){o.sample=true;D.machines[id]=o;}
+  M('sm1',{code:'E01',name:'Offset press, 4-colour',category:'Printing',make:'Sample Press Makers',model:'SP-74',serial:'SN-1001',year:2012,location:'Press hall',crit:'A',status:'Running',power:'45 kW',purchaseDate:ago(2700),purchaseCost:4500000,replaceCost:6500000,lifeYears:20,warrantyEnd:'',supplier:'Sample Spares Ltd',supplierContact:'0711 000 000',notes:'Main production machine.',docs:{manual:true,elec:true,parts:true,lube:false},docNote:'Manuals in the office cabinet, shelf 2'});
+  M('sm2',{code:'E02',name:'Perfect binder',category:'Binding and finishing',make:'Sample Bindery Co',model:'PUR-270',serial:'SN-2044',year:2020,location:'Finishing',crit:'A',status:'Under repair',power:'12 kW',purchaseDate:ago(1600),purchaseCost:2800000,replaceCost:3500000,lifeYears:15,warrantyEnd:ago(-40),supplier:'Sample Spares Ltd',supplierContact:'0711 000 000',notes:'Hydraulic clamp. Check seals every month.',docs:{manual:true,elec:false,parts:true,lube:false},docNote:'Manual with the supplier'});
+  M('sm3',{code:'E03',name:'Guillotine cutter',category:'Cutting',make:'Sample Cutters',model:'GC-115',serial:'SN-3310',year:2018,location:'Finishing',crit:'B',status:'Running',power:'7.5 kW',purchaseDate:ago(2100),purchaseCost:1200000,replaceCost:1500000,lifeYears:20,warrantyEnd:'',supplier:'Sample Spares Ltd',supplierContact:'0711 000 000',notes:'',docs:{manual:true,elec:true,parts:true,lube:true},docNote:'Red folder, office'});
+  M('sm4',{code:'E04',name:'Folding machine',category:'Folding',make:'Sample Folders',model:'T52',serial:'SN-4120',year:2017,location:'Finishing',crit:'B',status:'Running',power:'3 kW',purchaseDate:ago(3300),purchaseCost:600000,replaceCost:450000,lifeYears:12,warrantyEnd:'',supplier:'',supplierContact:'',notes:'Old machine with a history of drive problems.',docs:{manual:false,elec:false,parts:false,lube:false},docNote:''});
+  M('sm5',{code:'E05',name:'Air compressor',category:'Compressed air',make:'Sample Air Systems',model:'RS-22',serial:'SN-5502',year:2021,location:'Utility room',crit:'A',status:'Running',power:'22 kW',purchaseDate:ago(1300),purchaseCost:650000,replaceCost:800000,lifeYears:15,warrantyEnd:ago(-20),supplier:'Sample Pneumatics Kenya',supplierContact:'0722 000 000',notes:'',docs:{manual:true,elec:true,parts:true,lube:true},docNote:'Utility room cabinet'});
+  M('sm6',{code:'E06',name:'Laminator',category:'Binding and finishing',make:'Sample Thermal',model:'TL-52',serial:'SN-6078',year:2022,location:'Finishing',crit:'B',status:'Running',power:'6 kW',purchaseDate:ago(1000),purchaseCost:700000,replaceCost:850000,lifeYears:12,warrantyEnd:'',supplier:'Sample Electrical Supplies',supplierContact:'0733 000 000',notes:'',docs:{manual:true,elec:true,parts:false,lube:false},docNote:''});
+  M('sm7',{code:'E07',name:'Wire stitcher',category:'Binding and finishing',make:'Sample Stitch',model:'S4',serial:'SN-7015',year:2016,location:'Finishing',crit:'C',status:'Running',power:'1.5 kW',purchaseDate:ago(3600),purchaseCost:350000,replaceCost:150000,lifeYears:10,warrantyEnd:'',supplier:'',supplierContact:'',notes:'',docs:{manual:false,elec:false,parts:true,lube:false},docNote:''});
+  var P=[['sk01','Feeder suction cups','sm1',true,2,4,14,'Sample Spares Ltd',600,'A1-1'],['sk02','Cutting blade','sm3',true,2,1,21,'Sample Spares Ltd',9500,'A1-2'],
+    ['sk03','Glue pot thermostat','sm2',true,2,1,10,'Sample Electrical Supplies',3200,'B2-1'],['sk04','Air filter element','sm5',false,3,2,7,'Sample Pneumatics Kenya',1800,'B1-4'],
+    ['sk05','Hydraulic seal kit','sm2',true,0,1,14,'Sample Spares Ltd',2400,'B2-2'],['sk06','Folder belt set','sm4',false,4,2,7,'Sample Spares Ltd',1500,'A2-3'],
+    ['sk07','Staple former','sm7',false,5,3,5,'Sample Spares Ltd',350,'A2-4'],['sk08','Compressor oil 20 L','sm5',false,2,1,3,'Sample Pneumatics Kenya',7800,'C1-1'],
+    ['sk09','Temperature controller','sm6',true,2,1,12,'Sample Electrical Supplies',5600,'B3-1']];
+  var cost={};
+  P.forEach(function(p){cost[p[0]]=p[8];D.parts[p[0]]={name:p[1],machine:p[2],critical:p[3],qty:p[4],min:p[5],lead:p[6],supplier:p[7],cost:p[8],loc:p[9],sample:true};});
+  var nm={};P.forEach(function(p){nm[p[0]]=p[1];});
+  // ago, machine, type, priority, desc, symptom, cause category, cause, remedy, repeat, tech, sched ago, status, done ago, downtime, other parts, labour, uses
+  var J=[
+   [560,'sm4','Repair','High','Folder drive belt snapped','Stops during run','Wear and age','Belt past its service life','Replaced part',false,FA,559,'Completed',559,12,28000,4000,[]],
+   [400,'sm4','Repair','High','Main motor burnt out','Won\'t start','Overload','Overloaded on thick jobs','Repaired',false,FB,398,'Completed',398,30,55000,9000,[]],
+   [290,'sm4','Repair','Urgent','Gearbox noise then lock-up','Noise','Lack of lubrication','Gearbox oil never changed','Repaired',false,FA,289,'Completed',289,24,70000,8000,[]],
+   [210,'sm1','Repair','High','Delivery chain jumped','Jam or misfeed','Wear and age','Chain stretched','Replaced part',false,FA,209,'Completed',209,5,8000,2000,[]],
+   [150,'sm7','Repair','Regular','Stitcher clutch slipping','Stops during run','Wear and age','Clutch plate worn','Replaced part',false,FA,149,'Completed',149,6,12000,2500,[]],
+   [80,'sm3','Repair','High','Uneven cuts on guillotine','Poor output quality','Wear and age','Worn cutting blade','Replaced part',false,FA,78,'Completed',78,6,0,2500,[['sk02',1]]],
+   [74,'sm1','Repair','Urgent','Paper misfeed, press stopped','Jam or misfeed','Wear and age','Worn feeder suction cups','Replaced part',false,FA,74,'Completed',74,4,0,2000,[['sk01',4]]],
+   [70,'sm5','Service','Regular','Quarterly compressor service','','','Planned service','Lubricated',false,FC,69,'Completed',69,1,0,3000,[['sk04',1],['sk08',1]]],
+   [63,'sm2','Repair','High','Glue not sticking','Poor output quality','Electrical fault','Faulty glue pot thermostat','Replaced part',false,FB,61,'Completed',61,8,0,3500,[['sk03',1]]],
+   [55,'sm1','Repair','Urgent','Paper misfeed again','Jam or misfeed','Wear and age','Cups lasting only three weeks; wrong cup type fitted','Replaced part',true,FA,55,'Completed',54,5,0,2000,[['sk01',4]]],
+   [48,'sm4','Inspection','Low','Monthly folder inspection','','','Planned inspection','',false,ME,47,'Completed',47,0,0,800,[]],
+   [41,'sm2','Repair','Regular','Pages falling out after binding','Poor output quality','Wear and age','Dull spine milling cutter','Replaced part',false,FA,38,'Completed',37,3,3800,2200,[]],
+   [33,'sm6','Repair','High','Laminator rollers overheating','Overheating','Sensor or control fault','Faulty temperature controller','Replaced part',false,FB,31,'Completed',30,7,0,3000,[['sk09',1]]],
+   [27,'sm5','Repair','Urgent','Compressor not building pressure','Low pressure or power','Wear and age','Leaking unloader valve','Replaced part',false,FC,26,'Completed',26,9,8900,3500,[]],
+   [22,'sm3','Replacement','Regular','Replace clamp pressure switch','Stops during run','Wear and age','Worn switch contacts','Replaced part',false,FB,20,'Completed',20,2,2100,1200,[]],
+   [15,'sm1','Service','Regular','Press lubrication and cleaning service','','','Planned service','Lubricated',false,FA,14,'Completed',14,1,1500,2500,[]],
+   [10,'sm7','Repair','High','Stitcher head jamming','Jam or misfeed','Wear and age','Bent staple former','Replaced part',false,FA,8,'Completed',8,3,1100,1500,[['sk07',2]]],
+   [12,'sm4','Repair','Regular','Cutter safety guard loose','Other','Poor installation','To be diagnosed','',false,'',null,'Pending',null,0,0,0,[]],
+   [6,'sm2','Repair','Urgent','Binder clamp not closing','Leak','Wear and age','Hydraulic oil leak at clamp cylinder seal','',true,FC,5,'In process',null,4,3200,0,[]],
+   [4,'sm6','Inspection','Regular','Check laminator thermostat after repair','','','Follow-up inspection','',false,ME,-2,'Scheduled',null,0,0,0,[]],
+   [3,'sm1','Preventive','High','Replace worn feeder components','','Wear and age','Prevent repeat suction cup failure','',false,FA,-4,'Scheduled',null,0,0,0,[]],
+   [2,'sm5','Inspection','Low','Check compressor oil level','','','Planned inspection','',false,'',null,'Pending',null,0,0,0,[]]];
+  J.sort(function(a,b){return b[0]-a[0];});
+  J.forEach(function(r,i){
+    var used=r[17].map(function(u){return {id:u[0],name:nm[u[0]],qty:u[1],cost:cost[u[0]]};});
+    var rc=used.reduce(function(t,u){return t+u.qty*u.cost;},0);
+    D.jobs['sj'+pad(i+1)]={no:i+1,date:ago(r[0]),machine:r[1],type:r[2],priority:r[3],desc:r[4],sym:r[5],cat:r[6],cause:r[7],rem:r[8],repeat:r[9],tech:r[10],sched:r[11]==null?'':ago(r[11]),status:r[12],done:r[13]==null?'':ago(r[13]),
+      downtime:r[14],partsUsed:used,partsOther:r[15],partsCost:rc+r[15],labourCost:r[16],notes:'',stockApplied:true,sample:true};
+  });
+  var PM=[['sm1','Lubricate chains and cylinders','Weekly',5,FA,'Grease all points on the lubrication chart. Wipe excess.'],['sm1','Check feeder suction cups, replace if worn','Monthly',20,FA,'Check for cracks and hardening. Keep 4 spare cups in stock.'],
+   ['sm1','Clean rollers and check dampening system','Weekly',10,FA,''],['sm1','Inspect electrical panel for heat and loose terminals','Six-monthly',100,FB,'Use the thermal camera if available.'],
+   ['sm2','Check glue pot temperature and clean','Weekly',4,FB,'Confirm set temperature against the display.'],['sm2','Check hydraulic oil level and look for leaks','Monthly',12,FC,'Look closely at the clamp cylinder seal.'],
+   ['sm3','Inspect blade, clamp and safety light curtain','Weekly',9,ME,''],['sm4','Check roller wear and belts','Monthly',28,FA,''],
+   ['sm5','Drain condensate, check oil and air filter','Weekly',3,FC,''],['sm5','Check safety valve and drive belts','Quarterly',60,FC,''],
+   ['sm6','Clean rollers, check temperature controller','Monthly',15,FB,''],['sm7','Lubricate and check staple head','Monthly',33,FA,'']];
+  PM.forEach(function(p,i){D.pm['sp'+pad(i+1)]={machine:p[0],task:p[1],freq:p[2],last:ago(p[3]),tech:p[4],instructions:p[5],sample:true};});
+  return D;
+}
+function loadSample(){
+  if(readOnly){toast(failMsg({code:'read_only'}));return;}
+  var D=sampleDocs(),ops=[];
+  Object.keys(D).forEach(function(c){Object.keys(D[c]).forEach(function(id){ops.push([c,id,D[c][id]]);});});
+  var s=S(),old=byId('settings','main');
+  var techs=(s.techs||[]).slice();['Freelancer A','Freelancer B','Freelancer C','Maintenance engineer'].forEach(function(n){if(techs.indexOf(n)<0)techs.push(n);});
+  var sd=old?Object.assign(clean(old),{techs:techs}):{company:'Sample Printing Co.',currency:'KES',hoursPerDay:8,daysPerWeek:6,periodDays:90,lossPerHour:8000,techs:techs,sample:true};
+  ops.push(['settings','main',sd]);
+  toast('Loading sample data…');closeSheet(true);
+  var i=0;
+  function next(){
+    var chunk=ops.slice(i,i+6);if(!chunk.length){toast('Sample data loaded');return Promise.resolve();}
+    i+=6;return Promise.all(chunk.map(function(o){return put(o[0],o[1],o[2]);})).then(next);
+  }
+  next().catch(function(e){toast(failMsg(e));});
+}
+function clearSample(){
+  var jobs=[];COLS.forEach(function(c){DB[c].forEach(function(x){if(x.sample)jobs.push([c,x.id]);});});
+  closeSheet(true);
+  var p=Promise.resolve();
+  jobs.forEach(function(x){p=p.then(function(){return del(x[0],x[1]);});});
+  p.then(function(){toast('Sample data cleared. Register your own machines to begin.');}).catch(function(e){toast(failMsg(e));});
+}
+
+/* ---------- report actions ---------- */
+function copyText(t,okMsg){
+  var fallback=function(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(okMsg);}catch(e){toast('Select and copy the text manually.');}document.body.removeChild(ta);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast(okMsg);}).catch(fallback);}else fallback();
+}
+function reorderText(){
+  var d=derive();
+  return S().company+' spare parts to reorder ('+fmtDate(iso(todayD()))+')\n\n'+d.reorder.map(function(k){var m=d.mById[k.machine];return '- '+k.name+(m?' ('+m.name+')':'')+': '+num(k.qty)+' in stock, minimum '+num(k.min)+(k.supplier?', supplier '+k.supplier:'')+(k.lead?', lead time '+k.lead+' days':'')+(k.critical?' [critical]':'');}).join('\n');
+}
+function csvCell(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function exportCsv(){
+  if(!dlc)return;var d=derive();
+  var rows=[['Work order','Date raised','Machine','Type','Priority','Problem','Symptom','Cause category','Root cause','What was done','Repeat fault','Technician','Scheduled','Status','Completed','Downtime hours','Parts cost','Labour cost','Total cost']];
+  d.jobs.slice().reverse().forEach(function(j){var m=d.mById[j.machine];rows.push([wo(j.no),j.date,m?m.name:'',j.type,j.priority,j.desc,j.sym,j.cat,j.cause,j.rem,j.repeat?'Yes':'No',j.tech,j.sched,j.status,j.done,num(j.downtime),num(j.partsCost),num(j.labourCost),jobCost(j)]);});
+  dlc.save({filename:'maintenance-jobs.csv',data:rows.map(function(r){return r.map(csvCell).join(',');}).join('\n')}).then(function(){toast('Jobs exported');}).catch(function(e){if(!e||e.code!=='declined')toast('Could not save the file here.');});
+}
+
+/* ---------- toast, routing, events ---------- */
+var toastT=null;
+function toast(m){var el=$('#toast-root');el.innerHTML='<div class="toast" role="status">'+esc(m)+'</div>';clearTimeout(toastT);toastT=setTimeout(function(){el.innerHTML='';},3600);}
+function go(to){if(!routeValid(to))to='home';if(to!==route&&to.indexOf('m-')===0)mTab='overview';route=to;if(location.hash!=='#'+to){try{location.hash=to;}catch(e){}}closeSheet(true);render();window.scrollTo(0,0);}
+window.addEventListener('hashchange',function(){var h=location.hash.replace('#','');if(routeValid(h)&&h!==route){if(h.indexOf('m-')===0)mTab='overview';route=h;closeSheet(true);render();}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheetOpen)closeSheet();});
+document.addEventListener('input',function(e){
+  if(!e.target)return;
+  if(e.target.id==='job-q'){jobQuery=e.target.value;var jl=$('#job-list');if(jl)jl.innerHTML=jobListHTML();}
+  if(e.target.id==='mach-q'){machQuery=e.target.value;var ml=$('#mach-list');if(ml)ml.innerHTML=machCards(derive());}
+});
+document.addEventListener('change',function(e){
+  if(e.target&&e.target.id==='plan-m'){planMachine=e.target.value;render();}
+  if(e.target&&e.target.id==='j-prio'){var pr=e.target.value;var sm=e.target.closest('.f').querySelector('small');if(sm)sm.textContent='Target: '+TARGET[pr]+' day(s)';}
+});
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t)return;
+  var a=t.getAttribute('data-act'),id=t.getAttribute('data-id');
+  if(a==='scrim'){if(e.target===t)closeSheet();return;}
+  switch(a){
+   case 'nav':go(t.getAttribute('data-to'));break;
+   case 'close-sheet':closeSheet();break;
+   case 'new-job':jobSheet(null);break;
+   case 'log-breakdown':jobSheet(null,{type:'Repair',priority:'High',status:'In process'});break;
+   case 'new-job-for':jobSheet(null,{machine:id});break;
+   case 'open-job':jobSheet(id);break;
+   case 'save-job':saveJob();break;
+   case 'pu-add':{var rows=$('#pu-rows');if(rows)rows.insertAdjacentHTML('beforeend',puRow('',1,val('j-machine')));break;}
+   case 'pu-del':{var r=t.closest('.pu');if(r)r.parentNode.removeChild(r);break;}
+   case 'job-complete':document.getElementById('j-status').value='Completed';if(!val('j-done'))document.getElementById('j-done').value=iso(todayD());var dt=$('details.more');if(dt)dt.open=true;var dn=document.getElementById('j-down');if(dn)dn.focus();break;
+   case 'del-job':confirmDelete('job','do-del-job');break;
+   case 'do-del-job':save(del('jobs',cur.id),'Job deleted',closeSheet);break;
+   case 'cancel-delete':if(cur.kind==='job')jobSheet(cur.id);else if(cur.kind==='machine')machineSheet(cur.id);else if(cur.kind==='pm')pmSheet(cur.id);else if(cur.kind==='part')partSheet(cur.id);break;
+   case 'filter':jobFilter=t.getAttribute('data-v');render();break;
+   case 'mfilter':machFilter=t.getAttribute('data-v');render();break;
+   case 'new-machine':machineSheet(null);break;
+   case 'open-machine':mTab='overview';go('m-'+id);break;
+   case 'edit-machine':machineSheet(id);break;
+   case 'save-machine':saveMachine();break;
+   case 'del-machine':confirmDelete('machine','do-del-machine');break;
+   case 'do-del-machine':save(del('machines',cur.id),'Machine deleted',function(){closeSheet();go('machines');});break;
+   case 'mtab':mTab=t.getAttribute('data-v');render();break;
+   case 'hfilter':hFilter=t.getAttribute('data-v');render();break;
+   case 'toggle-doc':{var mid=route.slice(2);var m=byId('machines',mid);if(!m)break;var docs=Object.assign({},m.docs||{});var k=t.getAttribute('data-k');docs[k]=!docs[k];
+     var doc=clean(m);doc.docs=docs;save(put('machines',m.id,doc));break;}
+   case 'new-pm':pmSheet(null);break;
+   case 'new-pm-for':pmSheet(null,id);break;
+   case 'open-pm':pmSheet(id);break;
+   case 'save-pm':savePm();break;
+   case 'del-pm':confirmDelete('task','do-del-pm');break;
+   case 'do-del-pm':save(del('pm',cur.id),'Task deleted',closeSheet);break;
+   case 'pm-done':pmDoneSheet(id);break;
+   case 'save-pmdone':savePmDone();break;
+   case 'new-part':partSheet(null);break;
+   case 'new-part-for':partSheet(null,id);break;
+   case 'open-part':partSheet(id);break;
+   case 'save-part':savePart();break;
+   case 'del-part':confirmDelete('part','do-del-part');break;
+   case 'do-del-part':save(del('parts',cur.id),'Part deleted',closeSheet);break;
+   case 'qty':{var k2=byId('parts',id);if(k2){var d2=clean(k2);d2.qty=Math.max(0,num(k2.qty)+num(t.getAttribute('data-d')));save(put('parts',id,d2));}break;}
+   case 'settings':settingsSheet();break;
+   case 'save-settings':saveSettings();break;
+   case 'load-sample':loadSample();break;
+   case 'clear-sample':clearSample();break;
+   case 'rdays':reportDays=num(t.getAttribute('data-v'));render();break;
+   case 'copy-report':copyText(reportText(),'Summary copied');break;
+   case 'copy-reorder':copyText(reorderText(),'Reorder list copied');break;
+   case 'csv':exportCsv();break;
+  }
+});
+
+/* ---------- boot ---------- */
+function subscribe(){
+  COLS.forEach(function(c){
+    dbc.collection(c).onSnapshot(function(snap){DB[c]=snap.docs.map(function(x){var o=Object.assign({},x.data());o.id=x.id;return o;});loaded[c]=true;render();},
+      function(){loaded[c]=true;loadFailed=true;render();});
+  });
+}
+function boot(){
+  var h=location.hash.replace('#','');if(routeValid(h))route=h;
+  render();
+  var cl=window.claude;
+  var useDb=cl&&cl.use?cl.use('db').catch(function(){return null;}):Promise.resolve(null);
+  useDb.then(function(cap){
+    if(cap){
+      dbc=cap;mode='db';subscribe();
+      setTimeout(function(){if(!COLS.every(function(c){return loaded[c];})){loadFailed=true;render();}},10000);
+      cl.use('user').then(function(u){if(u&&u.can)return u.can('data.write');return null;}).then(function(ok){if(ok===false){readOnly=true;render();}}).catch(function(){});
+    }else{mode='local';lsLoad();fromLocal();render();}
+  });
+  if(cl&&cl.use)cl.use('downloads').then(function(d){dlc=d;if(route==='report')render();}).catch(function(){});
+}
+boot();
+})();
+
+</script>
