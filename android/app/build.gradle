@@ -1,8 +1,7 @@
 plugins {
     id "com.android.application"
     id "org.jetbrains.kotlin.android"
-    // dev.flutter.flutter-gradle-plugin is applied automatically by
-    // the flutter-plugin-loader declared in settings.gradle.
+    id "dev.flutter.flutter-gradle-plugin"
 }
 
 def localProperties = new Properties()
@@ -25,8 +24,9 @@ if (flutterVersionName == null) {
 
 android {
     namespace "com.torque.cmms"
-    compileSdk flutter.compileSdkVersion
-    ndkVersion flutter.ndkVersion
+    // Flutter 3.50.1 targets SDK 35, compiles against SDK 35, NDK 27.0.12077973
+    compileSdk 35
+    ndkVersion "27.0.12077973"
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -39,15 +39,15 @@ android {
 
     defaultConfig {
         applicationId "com.torque.cmms"
-        minSdk flutter.minSdkVersion
-        targetSdk flutter.targetSdkVersion
+        minSdk 23
+        targetSdk 35
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
     }
 
     buildTypes {
         release {
-            // Using debug signing so flutter build apk --release works in CI without a keystore.
+            // Using debug signing keys so flutter build apk --release works in CI without a keystore.
             signingConfig signingConfigs.debug
             minifyEnabled false
             shrinkResources false
