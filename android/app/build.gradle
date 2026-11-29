@@ -1,6 +1,5 @@
 plugins {
     id "com.android.application"
-    id "org.jetbrains.kotlin.android"
     id "dev.flutter.flutter-gradle-plugin"
 }
 
@@ -32,10 +31,6 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
     }
@@ -62,4 +57,8 @@ flutter {
     source '../..'
 }
 
-dependencies {}
+dependencies {
+    // Flutter engine embedding — provides io.flutter.embedding.android.FlutterActivity
+    // and related classes needed by MainActivity.kt.
+    implementation "io.flutter:flutter_embedding_release:1.0.0-${flutter.engineVersion}"
+}
