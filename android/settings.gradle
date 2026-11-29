@@ -29,10 +29,17 @@ plugins {
 }
 
 dependencyResolutionManagement {
+    // PREFER_SETTINGS: settings-declared repos win over any project-level repo block.
+    // The Flutter Gradle plugin adds https://storage.googleapis.com/download.flutter.io
+    // at the project level; because PREFER_SETTINGS ignores those, we must declare it
+    // here explicitly — otherwise engine artifacts (armeabi_v7a_release, etc.) can't
+    // be resolved during :app:releaseRuntimeClasspath.
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
         mavenCentral()
+        // Flutter engine artifacts (armeabi_v7a_release, arm64_v8a_release, x86_64_release)
+        maven { url "https://storage.googleapis.com/download.flutter.io" }
     }
 }
 
