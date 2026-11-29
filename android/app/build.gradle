@@ -23,7 +23,7 @@ if (flutterVersionName == null) {
 
 android {
     namespace "com.torque.cmms"
-    compileSdk 35
+    compileSdk flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
 
     compileOptions {
@@ -37,8 +37,8 @@ android {
 
     defaultConfig {
         applicationId "com.torque.cmms"
-        minSdk 21
-        targetSdk 35
+        minSdk flutter.minSdkVersion
+        targetSdk flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
     }
@@ -58,7 +58,4 @@ flutter {
 }
 
 dependencies {
-    // Flutter engine embedding — provides io.flutter.embedding.android.FlutterActivity
-    // and related classes needed by MainActivity.kt.
-    implementation "io.flutter:flutter_embedding_release:1.0.0-${flutter.engineVersion}"
 }

@@ -1,10 +1,17 @@
 pluginManagement {
     def flutterSdkPath = {
-        def properties = new Properties()
-        file("local.properties").withInputStream { properties.load(it) }
-        def flutterSdkPath = properties.getProperty("flutter.sdk")
-        assert flutterSdkPath != null : "flutter.sdk not set in local.properties"
-        return flutterSdkPath
+        // In CI, local.properties may not exist; fall back to the FLUTTER_ROOT env var
+        // that subosito/flutter-action exports.
+        def localPropsFile = file("local.properties")
+        if (localPropsFile.exists()) {
+            def properties = new Properties()
+            localPropsFile.withInputStream { properties.load(it) }
+            def path = properties.getProperty("flutter.sdk")
+            if (path != null) return path
+        }
+        def envPath = System.getenv("FLUTTER_ROOT")
+        assert envPath != null : "flutter.sdk not set in local.properties and FLUTTER_ROOT env var is missing"
+        return envPath
     }()
 
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
