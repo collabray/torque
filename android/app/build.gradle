@@ -1,7 +1,8 @@
 plugins {
     id "com.android.application"
     id "org.jetbrains.kotlin.android"
-    id "dev.flutter.flutter-gradle-plugin"
+    // dev.flutter.flutter-gradle-plugin is applied automatically by
+    // the flutter-plugin-loader declared in settings.gradle.
 }
 
 def localProperties = new Properties()
@@ -36,10 +37,6 @@ android {
         jvmTarget = '17'
     }
 
-    sourceSets {
-        main.kotlin.srcDirs += 'src/main/kotlin'
-    }
-
     defaultConfig {
         applicationId "com.torque.cmms"
         minSdk flutter.minSdkVersion
@@ -50,7 +47,7 @@ android {
 
     buildTypes {
         release {
-            // Signing with the debug keys for now so `flutter build apk` works out-of-the-box in CI
+            // Using debug signing so flutter build apk --release works in CI without a keystore.
             signingConfig signingConfigs.debug
             minifyEnabled false
             shrinkResources false
@@ -63,5 +60,4 @@ flutter {
 }
 
 dependencies {
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
 }

@@ -1,7 +1,5 @@
 pluginManagement {
     def flutterSdkPath = {
-        // In CI, local.properties may not exist; fall back to the FLUTTER_ROOT env var
-        // that subosito/flutter-action exports.
         def localPropsFile = file("local.properties")
         if (localPropsFile.exists()) {
             def properties = new Properties()
@@ -24,17 +22,12 @@ pluginManagement {
 }
 
 plugins {
-    // Apply Flutter's settings plugin so it can include the Flutter project plugins
-    // before the Android app plugin is configured.
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
-    // Flutter 3.50.1 requires AGP 9.1.1 or newer. The wrapper uses Gradle 9.3.1,
-    // the minimum version required by AGP 9.1.1.
     id "com.android.application" version "9.1.1" apply false
     id "org.jetbrains.kotlin.android" version "2.2.20" apply false
 }
 
 dependencyResolutionManagement {
-    // PREFER_SETTINGS: Flutter engine artifacts must be declared here explicitly.
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
