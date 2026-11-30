@@ -65,7 +65,7 @@ jobs:
           timeout_minutes: 15
           max_attempts: 3
           retry_wait_seconds: 30
-          command: flutter build apk --release
+          command: flutter build apk --release -v
 
       - name: Locate APK (debug)
         if: always()
