@@ -24,9 +24,9 @@ if (flutterVersionName == null) {
 
 android {
     namespace "com.torque.cmms"
-    // Flutter 3.50.1 targets SDK 35, compiles against SDK 35, NDK 27.0.12077973
-    compileSdk 35
-    ndkVersion "27.0.12077973"
+    // shared_preferences_android and jni require Android SDK 36+ and NDK 28.2.13676358
+    compileSdk 36
+    ndkVersion "28.2.13676358"
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
