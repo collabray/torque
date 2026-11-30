@@ -69,11 +69,13 @@ jobs:
 
       - name: Locate APK (debug)
         if: always()
-        run: find build/app/outputs -name "*.apk" 2>/dev/null || echo "No APK found under build/app/outputs"
+        run: find . -name "*.apk" 2>/dev/null || echo "No APK found anywhere in workspace"
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: torque-release-apk
-          path: build/app/outputs/flutter-apk/*.apk
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
